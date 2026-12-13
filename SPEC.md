@@ -10,6 +10,16 @@ Rustige Bijbellezer voor de iPad, als webapp op het beginscherm (PWA), online vi
 - Service worker `bijbel-v1`: app opent snel en werkt zonder internet.
 - Licht en donker: standaard 's avonds (20:00–7:00) donker en als de iPad donker staat (`bijbel:weergave`).
 
+## Leesplan (uitgezet)
+
+Op 13 dec gebouwd en getest, daarna op verzoek uitgezet. Terughalen: `LEESPLAN = true` in `src/main.js`.
+Alles is blijven staan:
+
+- rooster `public/leesplan.json`: 730 dagen, per dag `{ d, ot, nt }` met de gedeelten als tekst ('Genesis 1-2'), uit Uitgelezen zonder podcast;
+- `src/leesplan.js`: voortgang in de database onder `leesplan` (`{ '12': { ot: '2026-12-13', nt: true } }`; `true` = gelezen zonder datum, via 'Ik ben bij dag N'), afvinken, de dag van nu (een vandaag voltooide dag blijft tot morgen staan), en welke hoofdstukken bij een gedeelte horen in de telling van de vertaling (Joël en Maleachi);
+- in `src/main.js`: de knop Leesplan op de startpagina, het vak onder de tekst in de lezer ('Gelezen, verder met …' of 'Voltooi dag N', daarna terug naar het Leesplan), en de pagina `#/leesplan` (dagen per dertig, rondjes om af te vinken, opent bij de laatst afgevinkte dag);
+- de voortgang op de iPad is niet gewist en gaat mee in de backup.
+
 ## Logboek
 
 | Datum | Wat |
@@ -27,3 +37,4 @@ Rustige Bijbellezer voor de iPad, als webapp op het beginscherm (PWA), online vi
 | 2026-12-13 | Instellingenknop (ter test): het icoontje rechtsboven leek op een zon; nu een tandwiel. De pagina erachter heet Instellingen (vertalingen en weergave) |
 | 2026-12-13 | Leesplan, meer witruimte en tandwiel — getest en goed |
 | 2026-12-13 | Stap 5 backup (ter test): blok Backup op de pagina Instellingen (`src/backup.js`). 'Maak backup' maakt `bijbel-backup-JJJJ-MM-DD.json` met aantekeningen, verwijderde aantekeningen, leesplan en voorkeuren (`bijbel:…`), en opent het deelmenu (bewaren in Bestanden, iCloud Drive, AirDrop); moment in `bijbel:laatsteBackup`. 'Zet backup terug' controleert het bestand, vraagt eerst en voegt dan samen: aantekeningen per id (nieuwste blijft, wat later verwijderd is dan gewijzigd blijft weg), gelezen leesplandagen komen erbij, voorkeuren worden die uit de backup. Er wordt nooit iets overschreven of gewist dat niet als verwijderd is onthouden. De Bijbeltekst gaat niet mee |
+| 2026-12-13 | Leesplan uitgezet (op verzoek): geen knop meer op de startpagina, geen vak in de lezer, `#/leesplan` gaat naar de startpagina. Code, rooster en voortgang blijven bewaard (zie 'Leesplan (uitgezet)'). Stap 5 nog niet online |

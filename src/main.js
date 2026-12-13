@@ -13,6 +13,9 @@ import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
+// Het leesplan 'De Bijbel in twee jaar' staat uit (op verzoek, 13 dec). De code en de voortgang
+// blijven bewaard; zet dit op true om het terug te halen. Zie 'Leesplan (uitgezet)' in SPEC.md.
+const LEESPLAN = false;
 const app = document.getElementById('app');
 
 // Draait de app vanaf het beginscherm (en niet in Safari)?
@@ -184,7 +187,7 @@ async function toonStart(kies = {}) {
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts"><a class="plan-knop" href="#/leesplan">Leesplan</a>${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts">${LEESPLAN ? '<a class="plan-knop" href="#/leesplan">Leesplan</a>' : ''}${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
     ${
       plek && aantallen[plek.code]
@@ -678,7 +681,7 @@ async function toonVertalingen() {
     </section>
     <section class="blok">
       <h2>Backup</h2>
-      <p class="zacht klein">Je aantekeningen, het leesplan en je voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
+      <p class="zacht klein">Je aantekeningen en voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
       <div class="backup-knoppen">
         <button class="knop" id="maak-backup">Maak backup</button>
         <label class="knop omlijnd">Zet backup terug<input type="file" id="backup-kies" accept=".json,application/json" hidden /></label>
@@ -756,7 +759,7 @@ function koppelBackup() {
     const van = b.gemaakt ? ` van ${new Date(b.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
     const vraag =
       `Backup${van} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\n` +
-      'Wat nu op deze iPad staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan komen erbij. Je voorkeuren worden die uit de backup.';
+      'Wat nu op deze iPad staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Je voorkeuren worden die uit de backup.';
     if (!confirm(vraag)) return;
     const { erbij, totaal } = await zetBackupTerug(b);
     window.bijbelThema?.toepassen();
@@ -790,6 +793,7 @@ const gedeelteA = (gedeelte, telling, inhoud, klas = '') => {
 
 // In de lezer: hoort dit hoofdstuk bij de dag van nu (of de volgende)?
 async function planInLezer(code, nr, telling) {
+  if (!LEESPLAN) return null;
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
   if (!rooster) return null;
   const nu = huidigeDag(rooster, v);
@@ -939,7 +943,7 @@ async function route() {
     else if (boek) await toonBoek(boek[1]);
     else if (h === '#/vertalingen') await toonVertalingen();
     else if (h === '#/aantekeningen') await toonAantekeningen();
-    else if (h === '#/leesplan') {
+    else if (h === '#/leesplan' && LEESPLAN) {
       toonLeesplan.blok = null;
       await toonLeesplan();
     }
