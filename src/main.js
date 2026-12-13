@@ -4,13 +4,14 @@ import { veilig } from './veilig.js';
 import { lees, bewaar } from './voorkeur.js';
 import { zoekBoek, kaal } from './zoek.js';
 import { versenVan, versRijen } from './naast.js';
-import { opmaakHtml, startOpmaak } from './opmaak.js';
+import { opmaakHtml, startOpmaak, kaal as zonderOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
 import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug, leesUitgelezen, zetUitgelezenTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
+import { maakBijbelkaart, ACHTERGRONDEN } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
@@ -53,6 +54,7 @@ const HUIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l
 const VERGROOTGLAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
 const POTLOOD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg>';
+const DEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8 7.5 4-4 4 4"/><path d="M7 11H5.5v9.5h13V11H17"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
 
 function melding(tekst) {
@@ -347,6 +349,7 @@ function notitieKaart(a, { plek, vers = '', link = false }) {
       ${vers ? `<p class="nk-vers">${veilig(vers)}</p>` : ''}
       <div class="nk-tekst">${opmaakHtml(a.tekst)}</div>
       <div class="nk-knoppen">
+        <button class="rond-knop klein-rond" data-deel="${veilig(a.id)}" aria-label="Deel">${DEEL}</button>
         <button class="rond-knop klein-rond" data-wijzig="${veilig(a.id)}" aria-label="Wijzig">${POTLOOD}</button>
         <button class="rond-knop klein-rond" data-verwijder="${veilig(a.id)}" aria-label="Verwijder">${PRULLENBAK}</button>
       </div>
@@ -380,6 +383,12 @@ function koppelKaarten(vak, lijst, info, daarna) {
       if (a && (await schrijfAantekening({ a, info }))) daarna();
     })
   );
+  vak.querySelectorAll('[data-deel]').forEach((k) =>
+    k.addEventListener('click', () => {
+      const a = lijst.find((x) => x.id === k.dataset.deel);
+      if (a) deelAantekening(a);
+    })
+  );
   vak.querySelectorAll('[data-verwijder]').forEach((k) =>
     k.addEventListener('click', async () => {
       const a = lijst.find((x) => x.id === k.dataset.verwijder);
@@ -389,6 +398,98 @@ function koppelKaarten(vak, lijst, info, daarna) {
       daarna();
     })
   );
+}
+
+// --- Delen zoals in Uitgelezen: het vers in sierschrift op een achtergrond naar keuze, of als tekst ---
+async function deelAantekening(a) {
+  const info = await bijbelInfo().catch(() => null);
+  const blokken = a.vers && info ? await hoofdstuk(a.code, a.hoofdstuk).catch(() => null) : null;
+  const vers = a.vers && blokken ? versTekst(blokken, a.vers) : '';
+  const plek = plekVan(a);
+  const vertaling = a.vertaling || info?.kort || '';
+  const notitie = zonderOpmaak(a.tekst).trim();
+  const tekst = [vers ? `‘${vers}’` : '', `${plek}${vertaling ? ` (${vertaling})` : ''}`, notitie].filter(Boolean).join('\n\n');
+  const bewaard = lees('achtergrond');
+  let keuze = ACHTERGRONDEN.some((x) => x.id === bewaard) ? bewaard : 'sterren';
+  document.querySelectorAll('.deel-laag').forEach((l) => l.remove());
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<div class="deel-laag">
+       <div class="deel-blad">
+         <div class="dl-kop"><h2>Aantekening delen</h2><button class="link-knop" data-dl="sluit">Sluiten</button></div>
+         <div class="deelkaart-vak"><p class="zacht">Kaart maken…</p></div>
+         <div class="achtergrond-keuze" role="radiogroup" aria-label="Achtergrond">${ACHTERGRONDEN.map(
+           (k) => `<button class="ak-staal${k.id === keuze ? ' gekozen' : ''}" role="radio" aria-checked="${k.id === keuze}" data-keuze="${k.id}" aria-label="${veilig(k.naam)}" style="background:${k.staal}"></button>`
+         ).join('')}</div>
+         <p class="zacht klein ak-naam">${veilig(ACHTERGRONDEN.find((k) => k.id === keuze)?.naam ?? '')}</p>
+         <button class="knop deel-knop" data-dl="beeld" disabled>Deel als afbeelding</button>
+         <p class="zacht klein deel-uitleg">Valt de tekst weg bij de afbeelding? Plak hem dan zelf: hij staat op het klembord.</p>
+         <button class="knop omlijnd deel-knop" data-dl="tekst">Deel als tekst, met afbeelding</button>
+       </div>
+     </div>`
+  );
+  const laag = document.querySelector('.deel-laag');
+  let adres = '';
+  let bestand = null;
+  let beurt = 0;
+  const sluit = () => {
+    laag.remove();
+    if (adres) URL.revokeObjectURL(adres);
+  };
+  const maakNu = () => {
+    const deze = ++beurt;
+    laag.querySelector('[data-dl="beeld"]').disabled = true;
+    maakBijbelkaart({ plek, vers, notitie: a.tekst, vertaling, achtergrond: keuze })
+      .then((blob) => {
+        if (!laag.isConnected || deze !== beurt) return;
+        bestand = new File([blob], `${plek.replace(/[^\w]+/g, '-').toLowerCase()}.jpg`, { type: 'image/jpeg' });
+        if (adres) URL.revokeObjectURL(adres);
+        adres = URL.createObjectURL(blob);
+        laag.querySelector('.deelkaart-vak').innerHTML = `<img class="deelkaart" src="${adres}" alt="" />`;
+        laag.querySelector('[data-dl="beeld"]').disabled = false;
+      })
+      .catch(() => {
+        if (deze === beurt) laag.querySelector('.deelkaart-vak').innerHTML = '<p class="zacht">De kaart maken lukte niet.</p>';
+      });
+  };
+  maakNu();
+  laag.addEventListener('click', async (e) => {
+    if (e.target === laag) return sluit();
+    const staal = e.target.closest('[data-keuze]');
+    if (staal) {
+      keuze = staal.dataset.keuze;
+      bewaar('achtergrond', keuze);
+      laag.querySelectorAll('[data-keuze]').forEach((x) => {
+        x.classList.toggle('gekozen', x === staal);
+        x.setAttribute('aria-checked', String(x === staal));
+      });
+      laag.querySelector('.ak-naam').textContent = ACHTERGRONDEN.find((x) => x.id === keuze)?.naam ?? '';
+      return maakNu();
+    }
+    const doe = e.target.closest('[data-dl]')?.dataset.dl;
+    if (doe === 'sluit') return sluit();
+    try {
+      if (doe === 'beeld' && bestand) {
+        if (!navigator.canShare?.({ files: [bestand] })) return melding('Houd de afbeelding vast en kies Bewaar of Deel.');
+        await navigator.clipboard?.writeText(tekst).catch(() => {});
+        const metTekst = navigator.canShare({ text: tekst, files: [bestand] });
+        await navigator.share(metTekst ? { text: tekst, files: [bestand] } : { files: [bestand] });
+        sluit();
+      }
+      if (doe === 'tekst') {
+        if (navigator.share) {
+          const metFoto = bestand && navigator.canShare?.({ text: tekst, files: [bestand] });
+          await navigator.share(metFoto ? { text: tekst, files: [bestand] } : { text: tekst });
+        } else {
+          await navigator.clipboard.writeText(tekst);
+          melding('Tekst gekopieerd. Plak hem waar je wilt.');
+        }
+        sluit();
+      }
+    } catch (fout) {
+      if (fout?.name !== 'AbortError') melding('Delen lukt hier niet.');
+    }
+  });
 }
 
 // Twee of drie vertalingen naast elkaar: bovenaan de afkortingen, dan per vers een rij.
