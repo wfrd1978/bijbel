@@ -375,3 +375,24 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 
 /* Groene balken (Verder lezen, Oude/Nieuwe Testament) met dezelfde marge als de rest */
 .verder, .schakelaar { margin-left: max(24px, calc((100% - 872px) / 2)) !important; margin-right: max(24px, calc((100% - 872px) / 2)) !important; }
+
+/* --- Telefoon (smal scherm) --- */
+@media (max-width: 600px) {
+  /* Past de kop niet op één regel, dan gaan de knoppen naar een tweede regel (geen afgekapte titel). */
+  .kop { flex-wrap: wrap; row-gap: 8px; }
+  .kop h1 { flex: 1 0 auto; max-width: 100%; }
+  .kop-rechts { flex-wrap: wrap; justify-content: flex-end; }
+  .lezer-kop { column-gap: 8px; }
+  .lezer-kop .kop-rechts { gap: 6px; }
+  .lezer-titel { text-align: left; font-size: 20px !important; }
+  /* Naast elkaar lezen: per vers de vertalingen onder elkaar, elk met de afkorting erboven. */
+  .naast-labels { display: none; }
+  .naast-rij { grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; row-gap: 10px; padding: 12px 0; }
+  .naast-rij sup { grid-row: 1; grid-column: 1; }
+  .naast-cel { grid-column: 2; }
+  .naast-cel::before {
+    content: attr(data-kort); display: block; margin-bottom: 2px;
+    font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent);
+  }
+  .naast-tekst { font-size: calc(var(--letter, 22px) * 0.9); }
+}

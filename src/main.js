@@ -20,6 +20,12 @@ const LEESPLAN = false;
 const BACKUP = false;
 const app = document.getElementById('app');
 
+// Op welk apparaat draait de app? Voor teksten als 'deze iPad' of 'deze iPhone'.
+// Een iPad doet zich in Safari voor als Mac, maar heeft een aanraakscherm.
+const UA = navigator.userAgent;
+const APPARAAT = /iPhone|iPod/.test(UA) ? 'iPhone' : /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'iPad' : '';
+const DEZE = APPARAAT ? `deze ${APPARAAT}` : 'dit apparaat';
+
 // Draait de app vanaf het beginscherm (en niet in Safari)?
 function opBeginscherm() {
   return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -366,7 +372,7 @@ function naastHtml(rij, alleBlokken) {
   const rijen = versRijen(alleBlokken.map((b) => versenVan(b)));
   const kolommen = `style="--kolommen: ${rij.length}"`;
   if (!rijen.length) return '<article class="tekst"><p class="zacht">Dit hoofdstuk staat niet in deze vertalingen.</p></article>';
-  const cel = (t) => `<div class="naast-cel">${t ? veilig(t).replace(/\n/g, '<br>') : '<span class="zacht">–</span>'}</div>`;
+  const cel = (t, i) => `<div class="naast-cel" data-kort="${veilig(rij[i]?.kort ?? '')}">${t ? veilig(t).replace(/\n/g, '<br>') : '<span class="zacht">–</span>'}</div>`;
   return `
     <article class="tekst naast-tekst" ${kolommen}>
       <div class="naast-labels"><span></span>${rij.map((v) => `<span>${veilig(v.kort)}</span>`).join('')}</div>
@@ -635,7 +641,7 @@ function toonWelkom() {
       <p class="payoff">Rustig lezen, met je eigen aantekeningen.</p>
       <section class="kaart">
         <h2>Laad je eerste vertaling in</h2>
-        <p>Kies het epub-bestand van je Bijbel, bijvoorbeeld uit Bestanden of iCloud Drive. De tekst blijft op deze iPad en gaat nergens heen.</p>
+        <p>Kies het epub-bestand van je Bijbel, bijvoorbeeld uit Bestanden of iCloud Drive. De tekst blijft op ${DEZE} en gaat nergens heen.</p>
         ${bestandKnop('Kies epub-bestand')}
         <p class="inlees-status zacht" hidden></p>
       </section>
@@ -671,12 +677,12 @@ async function toonVertalingen() {
       }
       ${bestandKnop('+ Vertaling toevoegen')}
       <p class="inlees-status zacht" hidden></p>
-      <p class="zacht klein">Kies het epub-bestand van een Bijbel. De tekst blijft op deze iPad: niet online en niet in een backup.</p>
+      <p class="zacht klein">Kies het epub-bestand van een Bijbel. De tekst blijft op ${DEZE}: niet online en niet in een backup.</p>
     </section>
     <section class="blok">
       <h2>Weergave</h2>
       <div class="keuzes" role="group" aria-label="Licht of donker">
-        ${[['avond', "'s Avonds donker"], ['ipad', 'Zoals de iPad'], ['licht', 'Licht'], ['donker', 'Donker']]
+        ${[['avond', "'s Avonds donker"], ['ipad', APPARAAT ? `Zoals de ${APPARAAT}` : 'Zoals het apparaat'], ['licht', 'Licht'], ['donker', 'Donker']]
           .map(([id, naam]) => `<button data-weergave="${id}" aria-pressed="${weergave === id}">${naam}</button>`)
           .join('')}
       </div>
@@ -705,7 +711,7 @@ async function toonVertalingen() {
   app.querySelectorAll('[data-weg]').forEach((k) =>
     k.addEventListener('click', async () => {
       const v = alle.find((x) => x.id === k.dataset.weg);
-      if (!v || !confirm(`${v.titel} van deze iPad verwijderen? Je kunt hem later opnieuw inladen.`)) return;
+      if (!v || !confirm(`${v.titel} van ${DEZE} verwijderen? Je kunt hem later opnieuw inladen.`)) return;
       await verwijderBijbel(v.id);
       melding(`${v.kort} is verwijderd.`);
       toonVertalingen();
@@ -724,7 +730,7 @@ async function toonVertalingen() {
 // --- Backup: maken via het deelmenu, terugzetten door samen te voegen ---
 function backupDatum() {
   const op = lees('laatsteBackup');
-  if (!op) return 'Nog geen backup gemaakt op deze iPad.';
+  if (!op) return `Nog geen backup gemaakt op ${DEZE}.`;
   const d = new Date(op);
   return `Laatste backup: ${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.`;
 }
@@ -765,7 +771,7 @@ function koppelBackup() {
     const van = b.gemaakt ? ` van ${new Date(b.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
     const vraag =
       `Backup${van} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\n` +
-      'Wat nu op deze iPad staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Je voorkeuren worden die uit de backup.';
+      `Wat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Je voorkeuren worden die uit de backup.`;
     if (!confirm(vraag)) return;
     const { erbij, totaal } = await zetBackupTerug(b);
     window.bijbelThema?.toepassen();

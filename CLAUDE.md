@@ -4,7 +4,7 @@ Lees dit bestand en `SPEC.md` aan het begin van elke sessie.
 
 ## Wat dit is
 
-Een aparte, rustige Bijbellezer voor de iPad van de eigenaar, met eigen aantekeningen.
+Een aparte, rustige Bijbellezer voor de iPad van de eigenaar (ook gebruikt op een iPhone), met eigen aantekeningen.
 Adres: https://wfrd1978.github.io/bijbel/. Gebouwd vanuit het Bijbeldeel van de boeken-app
 'Uitgelezen' (repository `boeken-app`). Het leesplan 'De Bijbel in twee jaar' is op 13 dec gebouwd en getest, en daarna
 op verzoek uitgezet (`LEESPLAN = false` in `src/main.js`); hoe het gebouwd is staat in SPEC.md onder
