@@ -10,9 +10,9 @@ function datumTekst(iso) {
   return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-// opties: { kop, sub, tekst, op, pagina (undefined: geen veld), plaatshouder, verwijder }
+// opties: { kop, sub, vers (de tekst van het vers, om boven je aantekening te tonen), tekst, op, pagina (undefined: geen veld), plaatshouder, verwijder }
 // Uitkomst: { tekst, pagina } | { verwijder: true } | null (geannuleerd).
-export function openNotitie({ kop = '', sub = '', tekst = '', op = null, pagina, plaatshouder = 'Schrijf je aantekening…', verwijder = false } = {}) {
+export function openNotitie({ kop = '', sub = '', vers = '', tekst = '', op = null, pagina, plaatshouder = 'Schrijf je aantekening…', verwijder = false } = {}) {
   document.querySelector('.notitie-scherm')?.remove();
   const scherm = document.createElement('div');
   scherm.className = 'notitie-scherm';
@@ -29,6 +29,7 @@ export function openNotitie({ kop = '', sub = '', tekst = '', op = null, pagina,
         ${kop ? `<strong>${veilig(kop)}</strong>` : ''}
         <span>${[sub, datumTekst(op)].filter(Boolean).map(veilig).join(' · ')}</span>
       </div>
+      ${vers ? `<blockquote class="ns-vers">${veilig(vers)}</blockquote>` : ''}
       ${
         pagina !== undefined
           ? `<label class="ns-pagina"><span>Blz.</span><input type="number" inputmode="numeric" min="1" value="${pagina ?? ''}" placeholder="–" aria-label="Bladzijde (niet verplicht)" /></label>`

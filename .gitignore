@@ -6,3 +6,4 @@ dist
 *.xlsx
 *-backup*.json
 bijbel-aantekeningen-*.json
+.voorbeeld/

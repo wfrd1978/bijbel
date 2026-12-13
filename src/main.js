@@ -172,6 +172,13 @@ function wanneerGelezen(iso) {
   return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 }
 
+// Een rustige begroeting boven op de startpagina: het moment van de dag en de datum.
+function groet(nu = new Date()) {
+  const u = nu.getHours();
+  const deel = u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond';
+  return `${deel} <span>· ${veilig(nu.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>`;
+}
+
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
 async function toonStart(kies = {}) {
   const info = await bijbelInfo();
@@ -208,32 +215,29 @@ async function toonStart(kies = {}) {
       <h1 class="merk"><img class="merk-logo" src="icons/logo.svg" alt="" width="40" height="40" /><span class="merk-woord">Bijbel</span></h1>
       <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button><a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
+    <p class="groet">${groet()}</p>
     <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
     <div id="sprong"></div>
     ${await planKaart(info)}
     ${
       plek && aantallen[plek.code]
-        ? `<a class="verder" href="#/lees/${plek.code}/${plek.hoofdstuk}"><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
+        ? `<a class="verder verder-licht" href="#/lees/${plek.code}/${plek.hoofdstuk}"><i aria-hidden="true">${BOEK_ICOON}</i><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
         : ''
     }
     <nav class="schakelaar" aria-label="Kies Oude of Nieuwe Testament">
       <button data-t="ot" aria-pressed="${testament === 'ot'}">Oude Testament</button>
       <button data-t="nt" aria-pressed="${testament === 'nt'}">Nieuwe Testament</button>
     </nav>
-    <nav class="sorteer" aria-label="Volgorde van de boeken">
-      <button data-sorteer="bijbel" aria-pressed="${sortering === 'bijbel'}">Bijbel</button>
-      <button data-sorteer="alfabet" aria-pressed="${sortering === 'alfabet'}">A–Z</button>
-      <button data-sorteer="laatst" aria-pressed="${sortering === 'laatst'}">Laatst gelezen</button>
-    </nav>
+    <div class="sorteer"><span class="sorteer-kop">Boeken</span><button class="sorteer-knop" data-volgende="${{ bijbel: 'alfabet', alfabet: 'laatst', laatst: 'bijbel' }[sortering]}" aria-label="Volgorde wijzigen">${{ bijbel: 'In Bijbelvolgorde', alfabet: 'Van A tot Z', laatst: 'Laatst gelezen' }[sortering]} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></div>
     <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(0, nt))}</div>
     <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(nt))}</div>
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
   koppelPlanKaart();
 
-  app.querySelectorAll('[data-sorteer]').forEach((k) =>
+  app.querySelectorAll('[data-volgende]').forEach((k) =>
     k.addEventListener('click', () => {
-      bewaar('sortering', k.dataset.sorteer);
+      bewaar('sortering', k.dataset.volgende);
       const y = window.scrollY;
       toonStart({ testament }).then(() => window.scrollTo(0, y));
     })
@@ -361,16 +365,20 @@ function datumKort(iso) {
 const plekVan = (a) => `${boekNaam(a.code)} ${a.hoofdstuk}${a.vers ? `:${a.vers}` : ''}`;
 
 // Schrijven of wijzigen op het eigen scherm. Geeft true als er iets veranderde.
-async function schrijfAantekening({ a = null, code, hoofdstuk, vers = '', info }) {
-  const plek = a ? plekVan(a) : `${boekNaam(code)} ${hoofdstuk}${vers ? `:${vers}` : ''}`;
-  const uit = await openNotitie({ kop: plek, sub: a?.vertaling ?? info?.kort ?? '', tekst: a?.tekst ?? '', op: a?.datum ?? null, verwijder: Boolean(a) });
+async function schrijfAantekening({ a = null, code, hoofdstuk: nr, vers = '', info }) {
+  const plek = a ? plekVan(a) : `${boekNaam(code)} ${nr}${vers ? `:${vers}` : ''}`;
+  // Het vers zelf staat boven je aantekening, zodat je ziet waar je over schrijft.
+  const v = a ? a.vers : vers;
+  const blokken = v && info ? await hoofdstuk(a?.code ?? code, a?.hoofdstuk ?? nr).catch(() => null) : null;
+  const versTekstNu = v && blokken ? versTekst(blokken, v) : '';
+  const uit = await openNotitie({ kop: plek, sub: a?.vertaling ?? info?.kort ?? '', vers: versTekstNu, tekst: a?.tekst ?? '', op: a?.datum ?? null, verwijder: Boolean(a) });
   if (!uit) return false;
   if (uit.verwijder) {
     await verwijderAantekening(a.id);
     melding('Aantekening verwijderd.');
     return true;
   }
-  await bewaarAantekening(a ? { id: a.id, tekst: uit.tekst } : { code, hoofdstuk, vers, tekst: uit.tekst, vertaling: info?.kort });
+  await bewaarAantekening(a ? { id: a.id, tekst: uit.tekst } : { code, hoofdstuk: nr, vers, tekst: uit.tekst, vertaling: info?.kort });
   melding('Aantekening bewaard.');
   return true;
 }
@@ -857,7 +865,7 @@ async function toonVertalingen() {
       <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Instellingen</h1>
     </header>
-    <section class="blok">
+    <section class="blok inst">
       <h2>Vertalingen</h2>
       ${alle.length > 1 ? '<p class="zacht klein vt-uitleg">Tik op een vertaling om hem standaard te maken: de app opent daar altijd in. In de lezer kun je even wisselen.</p>' : ''}
       ${
@@ -880,14 +888,14 @@ async function toonVertalingen() {
       <p class="inlees-status zacht" hidden></p>
       <p class="zacht klein">Kies het epub-bestand van een Bijbel. De tekst blijft op ${DEZE}: niet online en niet in een backup.</p>
     </section>
-    <section class="blok">
+    <section class="blok inst">
       <h2>Leesplan</h2>
       <label class="schakel-rij">
         <span><strong>De Bijbel in twee jaar volgen</strong><small>Elke dag een gedeelte uit het Oude en het Nieuwe Testament, met een kaart op de startpagina.</small></span>
         <input type="checkbox" class="schakel" id="plan-aan"${leesplanAan() ? ' checked' : ''} />
       </label>
     </section>
-    <section class="blok">
+    <section class="blok inst">
       <h2>Weergave</h2>
       <div class="keuzes" role="group" aria-label="Licht of donker">
         ${WEERGAVEN
@@ -897,7 +905,7 @@ async function toonVertalingen() {
     </section>
     ${
       BACKUP
-        ? `<section class="blok">
+        ? `<section class="blok inst">
       <h2>Backup</h2>
       <p class="zacht klein">Je aantekeningen, het leesplan, je statistieken en voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
       <div class="backup-knoppen">
@@ -909,7 +917,7 @@ async function toonVertalingen() {
     </section>`
         : ''
     }
-    <section class="blok">
+    <section class="blok inst">
       <h2>Uitleg</h2>
       <a class="knop omlijnd" href="#/uitleg">Bekijk de uitleg opnieuw</a>
     </section>
@@ -946,6 +954,16 @@ async function toonVertalingen() {
 }
 
 // --- Uitleg: rondleiding bij de eerste keer openen, met de belangrijkste keuzes ---
+// Boven elk scherm een rustig beeld: een groene tegel met een gouden teken.
+const lijn = (d) => `<svg viewBox="0 0 48 48"><path d="${d}"/></svg>`;
+const UITLEG_BEELD = [
+  '<img src="icons/logo.svg" alt="" width="72" height="72" />',
+  lijn('M24 13c-4-3-10-4-16-3v25c6-1 12 0 16 3 4-3 10-4 16-3V10c-6-1-12 0-16 3zM24 13v25'),
+  lijn('M12 36l4-1 19-19a3 3 0 0 0-4-4L12 31zM29 14l4 4M12 40h24'),
+  lijn('M8 12h13v26H8zM27 12h13v26H27zM11 18h7M11 23h7M11 28h5M30 18h7M30 23h7M30 28h5'),
+  lijn('M24 6a18 18 0 1 1-18 18M24 6v3M17 24l5 5 10-11'),
+  lijn('M28 8a14 14 0 1 0 12 20A16 16 0 0 1 28 8zM36 8v4M34 10h4M40 16v3M38.5 17.5h3'),
+];
 async function toonUitleg(stap = 0) {
   const [alle, info] = await Promise.all([vertalingen(), bijbelInfo()]);
   const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
@@ -1004,12 +1022,12 @@ async function toonUitleg(stap = 0) {
   const s = schermen[stap];
   const laatste = stap === n - 1;
   app.innerHTML = `
-    <div class="uitleg">
+    <div class="uitleg${toonUitleg.vorige === undefined ? '' : stap < toonUitleg.vorige ? ' ul-terugwaarts' : ' ul-vooruit'}">
       <div class="ul-boven">
         <span class="ul-stippen" aria-label="Scherm ${stap + 1} van ${n}">${schermen.map((_, i) => `<i${i === stap ? ' class="aan"' : ''}></i>`).join('')}</span>
         ${laatste ? '' : '<button class="ul-over" id="ul-klaar-boven">Overslaan</button>'}
       </div>
-      ${stap === 0 ? '<img class="logo ul-logo" src="icons/logo.svg" alt="" width="84" height="84" />' : ''}
+      <div class="ul-beeld ul-beeld-${stap}" aria-hidden="true">${UITLEG_BEELD[stap] ?? ''}</div>
       <h1>${s.titel}</h1>
       <div class="ul-tekst">${s.tekst}</div>
       <div class="ul-knoppen">
@@ -1017,8 +1035,10 @@ async function toonUitleg(stap = 0) {
         <button class="knop" id="ul-verder">${laatste ? 'Begin met lezen' : 'Volgende'}</button>
       </div>
     </div>`;
+  toonUitleg.vorige = stap;
   window.scrollTo(0, 0);
   const klaar = () => {
+    toonUitleg.vorige = undefined;
     bewaar('uitlegGezien', true);
     location.hash = '#/';
   };
@@ -1509,6 +1529,24 @@ async function route() {
   }
 }
 startOpmaak();
+// Opstarten: kort het logo, het woord Bijbel en een gouden lijn (ongeveer anderhalve seconde, tik om over te slaan).
+(function opstart() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const s = document.createElement('div');
+  s.className = 'opstart';
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<img class="os-logo" src="icons/logo.svg" alt="" width="88" height="88" /><p class="os-naam">${[...'Bijbel'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('')}</p><span class="os-lijn"></span><p class="os-payoff">Rustig lezen, met je eigen aantekeningen</p>`;
+  document.body.append(s);
+  const weg = () => {
+    s.classList.add('weg');
+    setTimeout(() => s.remove(), 450);
+  };
+  const klok = setTimeout(weg, 1600);
+  s.addEventListener('click', () => {
+    clearTimeout(klok);
+    weg();
+  });
+})();
 window.addEventListener('hashchange', route);
 // De app opent in de standaardvertaling (Instellingen); in de lezer kun je even wisselen.
 {
