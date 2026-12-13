@@ -2,9 +2,12 @@ import './style.css';
 import { welkom } from './welkom.js';
 import { veilig } from './veilig.js';
 import { lees, bewaar } from './voorkeur.js';
-import { zoekBoek } from './zoek.js';
-import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk } from './bijbel.js';
-import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen } from './bijbeltekst.js';
+import { zoekBoek, kaal } from './zoek.js';
+import { opmaakHtml, startOpmaak } from './opmaak.js';
+import { openNotitie } from './notitie.js';
+import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
+import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
+import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
 const app = document.getElementById('app');
@@ -31,6 +34,8 @@ const PIJL_TERUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8
 const PIJL_OM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 const TANDWIEL =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg>';
+const POTLOOD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
+const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
 
 function melding(tekst) {
@@ -101,7 +106,7 @@ async function toonStart() {
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts">${vertalingKnop(info)}<a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts">${vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
     </header>
     ${
       plek && aantallen[plek.code]
@@ -210,15 +215,70 @@ export function hoofdstukHtml(blokken) {
   return html;
 }
 
-async function toonLezer(code, nr) {
+// Eén kaart voor een aantekening: plek, het vers zelf (uit de vertaling waarin je leest), je woorden.
+function notitieKaart(a, { plek, vers = '', link = false }) {
+  const plekHtml = link ? `<a class="nk-plek" href="#/lees/${a.code}/${a.hoofdstuk}">${veilig(plek)}</a>` : `<span class="nk-plek">${veilig(plek)}</span>`;
+  return `
+    <article class="notitie-kaart" data-id="${veilig(a.id)}">
+      <div class="nk-kop">${plekHtml}<span class="nk-datum">${veilig(datumKort(laatst(a)))}${a.vertaling ? ` · ${veilig(a.vertaling)}` : ''}</span></div>
+      ${vers ? `<p class="nk-vers">${veilig(vers)}</p>` : ''}
+      <div class="nk-tekst">${opmaakHtml(a.tekst)}</div>
+      <div class="nk-knoppen">
+        <button class="rond-knop klein-rond" data-wijzig="${veilig(a.id)}" aria-label="Wijzig">${POTLOOD}</button>
+        <button class="rond-knop klein-rond" data-verwijder="${veilig(a.id)}" aria-label="Verwijder">${PRULLENBAK}</button>
+      </div>
+    </article>`;
+}
+function datumKort(iso) {
+  return iso ? new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+}
+const plekVan = (a) => `${boekNaam(a.code)} ${a.hoofdstuk}${a.vers ? `:${a.vers}` : ''}`;
+
+// Schrijven of wijzigen op het eigen scherm. Geeft true als er iets veranderde.
+async function schrijfAantekening({ a = null, code, hoofdstuk, vers = '', info }) {
+  const plek = a ? plekVan(a) : `${boekNaam(code)} ${hoofdstuk}${vers ? `:${vers}` : ''}`;
+  const uit = await openNotitie({ kop: plek, sub: a?.vertaling ?? info?.kort ?? '', tekst: a?.tekst ?? '', op: a?.datum ?? null, verwijder: Boolean(a) });
+  if (!uit) return false;
+  if (uit.verwijder) {
+    await verwijderAantekening(a.id);
+    melding('Aantekening verwijderd.');
+    return true;
+  }
+  await bewaarAantekening(a ? { id: a.id, tekst: uit.tekst } : { code, hoofdstuk, vers, tekst: uit.tekst, vertaling: info?.kort });
+  melding('Aantekening bewaard.');
+  return true;
+}
+
+// Wijzig- en verwijderknoppen op kaarten; daarna(): opnieuw tekenen.
+function koppelKaarten(vak, lijst, info, daarna) {
+  vak.querySelectorAll('[data-wijzig]').forEach((k) =>
+    k.addEventListener('click', async () => {
+      const a = lijst.find((x) => x.id === k.dataset.wijzig);
+      if (a && (await schrijfAantekening({ a, info }))) daarna();
+    })
+  );
+  vak.querySelectorAll('[data-verwijder]').forEach((k) =>
+    k.addEventListener('click', async () => {
+      const a = lijst.find((x) => x.id === k.dataset.verwijder);
+      if (!a || !confirm(`Aantekening bij ${plekVan(a)} verwijderen?`)) return;
+      await verwijderAantekening(a.id);
+      melding('Aantekening verwijderd.');
+      daarna();
+    })
+  );
+}
+
+async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
   const aantallen = await hoofdstukAantallen();
   if (!aantallen[code]) return (location.hash = '#/');
   // Na wisselen van vertaling kan een hoofdstuk niet bestaan (Joël en Maleachi tellen anders).
   if (nr > aantallen[code]) return (location.hash = `#/lees/${code}/${aantallen[code]}`);
+  const y = window.scrollY;
   const blokken = await hoofdstuk(code, nr);
   bewaar('leesplek', { code, hoofdstuk: nr });
+  const notities = sorteerAantekeningen((await aantekeningen()).filter((a) => a.code === code && a.hoofdstuk === nr));
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
   const naar = (x) => (x ? `#/lees/${x.code}/${x.hoofdstuk}` : '');
@@ -233,14 +293,70 @@ async function toonLezer(code, nr) {
         ${vertalingKnop(info)}
       </div>
     </header>
-    <article class="tekst">
-      ${blokken ? hoofdstukHtml(blokken) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}
-    </article>
+    <div class="lees-raster">
+      <article class="tekst">
+        ${blokken ? hoofdstukHtml(blokken) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}
+      </article>
+      <aside class="notities" aria-label="Aantekeningen bij dit hoofdstuk">
+        <div class="notities-kop"><h2>Aantekeningen</h2><button class="link-knop" data-nieuw>+ Bij dit hoofdstuk</button></div>
+        ${
+          notities.length
+            ? notities.map((a) => notitieKaart(a, { plek: a.vers ? `Vers ${a.vers}` : 'Hele hoofdstuk', vers: blokken ? versTekst(blokken, a.vers) : '' })).join('')
+            : '<p class="zacht klein notities-leeg">Tik op een vers om er een aantekening bij te schrijven.</p>'
+        }
+      </aside>
+    </div>
     <nav class="blader" aria-label="Bladeren">
       ${vorige ? `<a class="blader-vorig" href="${naar(vorige)}"><span>Vorig</span><strong>${veilig(vorige.boek)} ${vorige.hoofdstuk}</strong></a>` : '<span></span>'}
       ${volgende ? `<a class="blader-volgend" href="${naar(volgende)}"><span>Volgend</span><strong>${veilig(volgende.boek)} ${volgende.hoofdstuk}</strong></a>` : '<span></span>'}
-    </nav>`;
-  window.scrollTo(0, 0);
+      <span class="blader-ruimte"></span>
+    </nav>
+    <div class="keuze-balk" hidden>
+      <span class="kb-plek"></span>
+      <button class="knop kb-maak">+ Aantekening</button>
+      <button class="rond-knop kb-weg" aria-label="Keuze opheffen">×</button>
+    </div>`;
+  window.scrollTo(0, houdScroll ? y : 0);
+  const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
+
+  // Verzen met een aantekening: gouden stippellijn.
+  const metNotitie = (v) => notities.some((a) => a.vers && inBereik(v, a.vers));
+  app.querySelectorAll('.vers[data-v]').forEach((s) => s.classList.toggle('notitie', metNotitie(s.dataset.v)));
+
+  // Verzen kiezen: tik op een vers (nog een keer: weer uit). Altijd aaneengesloten, van het eerste tot het laatste.
+  const balk = app.querySelector('.keuze-balk');
+  let gekozen = [];
+  const teken = () => {
+    const label = versLabel(gekozen.flatMap((v) => String(v).split('-')));
+    const [van, tot = van] = label.split('-').map(Number);
+    app.querySelectorAll('.vers[data-v]').forEach((s) => {
+      const [a, b = a] = s.dataset.v.split('-').map(Number);
+      s.classList.toggle('gekozen', Boolean(label) && b >= van && a <= tot);
+    });
+    balk.hidden = !label;
+    balk.querySelector('.kb-plek').textContent = label ? `${boekNaam(code)} ${nr}:${label}` : '';
+    return label;
+  };
+  app.querySelector('.tekst').addEventListener('click', (e) => {
+    const s = e.target.closest('.vers[data-v]');
+    if (!s || String(window.getSelection())) return;
+    const v = s.dataset.v;
+    gekozen = gekozen.includes(v) ? gekozen.filter((x) => x !== v) : [...gekozen, v];
+    teken();
+  });
+  balk.querySelector('.kb-weg').addEventListener('click', () => {
+    gekozen = [];
+    teken();
+  });
+  balk.querySelector('.kb-maak').addEventListener('click', async () => {
+    const vers = teken();
+    if (await schrijfAantekening({ code, hoofdstuk: nr, vers, info })) opnieuw();
+  });
+  app.querySelector('[data-nieuw]').addEventListener('click', async () => {
+    if (await schrijfAantekening({ code, hoofdstuk: nr, vers: '', info })) opnieuw();
+  });
+  koppelKaarten(app.querySelector('.notities'), notities, info, opnieuw);
+
   app.querySelectorAll('[data-letter]').forEach((k) =>
     k.addEventListener('click', () => {
       const n = Math.min(LETTER.max, Math.max(LETTER.min, letterGrootte() + 2 * Number(k.dataset.letter)));
@@ -252,9 +368,7 @@ async function toonLezer(code, nr) {
     const id = await kiesVertalingVenster();
     if (id == null) return;
     kiesVertaling(id);
-    const y = window.scrollY;
-    await toonLezer(code, nr);
-    window.scrollTo(0, y);
+    opnieuw();
   });
   // Vegen naar links of rechts bladert (niet tijdens het selecteren van tekst).
   const vak = app.querySelector('.tekst');
@@ -273,6 +387,67 @@ async function toonLezer(code, nr) {
     },
     { passive: true }
   );
+}
+
+// --- Overzicht van alle aantekeningen ---
+async function toonAantekeningen() {
+  const info = await bijbelInfo();
+  const alle = await aantekeningen();
+  const volgorde = lees('aantVolgorde', 'bijbel') === 'nieuwste' ? 'nieuwste' : 'bijbel';
+  app.innerHTML = `
+    <header class="kop">
+      <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
+      <h1>Aantekeningen</h1>
+      <div class="kop-rechts"><span class="zacht">${alle.length}</span></div>
+    </header>
+    ${
+      alle.length
+        ? `<div class="zoekvak"><input type="search" id="aant-zoek" placeholder="Zoek in je aantekeningen" autocomplete="off" /></div>
+           <div class="keuzes volgorde" role="group" aria-label="Volgorde">
+             <button data-volgorde="bijbel" aria-pressed="${volgorde === 'bijbel'}">Bijbel</button>
+             <button data-volgorde="nieuwste" aria-pressed="${volgorde === 'nieuwste'}">Nieuwste</button>
+           </div>
+           <div class="aant-lijst"></div>
+           <p class="zacht leeg" hidden>Niets gevonden.</p>`
+        : '<p class="zacht">Nog geen aantekeningen. Tik in de lezer op een vers om er een te schrijven.</p>'
+    }`;
+  if (!alle.length) return;
+  // Het vers zelf uit de vertaling waarin je leest (per hoofdstuk één keer opgehaald).
+  const hoofdstukken = new Map();
+  for (const a of alle) {
+    const k = `${a.code}.${a.hoofdstuk}`;
+    if (a.vers && !hoofdstukken.has(k)) hoofdstukken.set(k, info ? await hoofdstuk(a.code, a.hoofdstuk).catch(() => null) : null);
+  }
+  const versVan = (a) => (a.vers ? versTekst(hoofdstukken.get(`${a.code}.${a.hoofdstuk}`), a.vers) : '');
+  const lijst = volgorde === 'nieuwste' ? nieuwsteEerst(alle) : sorteerAantekeningen(alle);
+  const vak = app.querySelector('.aant-lijst');
+  let vorigBoek = '';
+  vak.innerHTML = lijst
+    .map((a) => {
+      const kop = volgorde === 'bijbel' && a.code !== vorigBoek ? `<h2 class="aant-boek" data-boek="${a.code}">${veilig(boekNaam(a.code))}</h2>` : '';
+      vorigBoek = a.code;
+      return kop + notitieKaart(a, { plek: plekVan(a), vers: versVan(a), link: true });
+    })
+    .join('');
+  koppelKaarten(vak, alle, info, toonAantekeningen);
+  app.querySelectorAll('[data-volgorde]').forEach((k) =>
+    k.addEventListener('click', () => {
+      bewaar('aantVolgorde', k.dataset.volgorde);
+      toonAantekeningen();
+    })
+  );
+  const veld = app.querySelector('#aant-zoek');
+  veld.addEventListener('input', () => {
+    const w = kaal(veld.value.trim());
+    let n = 0;
+    vak.querySelectorAll('.notitie-kaart').forEach((k) => {
+      const raak = !w || kaal(k.textContent).includes(w);
+      k.hidden = !raak;
+      if (raak) n++;
+    });
+    vak.querySelectorAll('.aant-boek').forEach((h) => (h.hidden = Boolean(w)));
+    app.querySelector('.leeg').hidden = n > 0;
+  });
 }
 
 // Pijltjestoetsen (iPad met toetsenbord): bladeren in de lezer.
@@ -406,11 +581,13 @@ async function route() {
     if (lezen) await toonLezer(lezen[1], Number(lezen[2]));
     else if (boek) await toonBoek(boek[1]);
     else if (h === '#/vertalingen') await toonVertalingen();
+    else if (h === '#/aantekeningen') await toonAantekeningen();
     else await toonStart();
   } catch (fout) {
     app.innerHTML = `<div class="welkom"><h1>Er ging iets mis</h1><p class="zacht">${veilig(fout?.message || fout)}</p><p><a href="#/">Opnieuw</a></p></div>`;
   }
 }
+startOpmaak();
 window.addEventListener('hashchange', route);
 route();
 
