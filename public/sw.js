@@ -63,6 +63,20 @@ async function snelOpenen(request, event) {
   return bewaard;
 }
 
+// De app vraagt de pagina op om te zien of er een nieuwe versie is: altijd van internet,
+// en een nieuwe versie eerst compleet klaarzetten, zodat hij echt klaarstaat als de app het meldt.
+async function paginaVanInternet(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const antwoord = await fetch(request, { cache: 'no-store' });
+    if (antwoord.ok) await bewaarVersie(cache, antwoord.clone()).catch(() => {});
+    return antwoord;
+  } catch {
+    return (await cache.match(self.registration.scope)) ?? Response.error();
+  }
+}
+const isPagina = (url) => url.href.split(/[?#]/)[0] === self.registration.scope || url.pathname.endsWith('/index.html');
+
 // De rest: eerst internet; duurt dat te lang of is er geen internet, dan de bewaarde versie.
 async function netwerkEerst(request) {
   const cache = await caches.open(CACHE);
@@ -82,5 +96,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.includes('/assets/')) event.respondWith(opslagEerst(request));
   else if (request.mode === 'navigate' || /\/(thema\.js|manifest\.webmanifest)$/.test(url.pathname)) event.respondWith(snelOpenen(request, event));
+  else if (isPagina(url)) event.respondWith(paginaVanInternet(request));
   else event.respondWith(netwerkEerst(request));
 });

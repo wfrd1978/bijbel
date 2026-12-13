@@ -1488,3 +1488,29 @@ route();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// Nieuwe versie online? Dan een knop om te vernieuwen, zodat de app niet (meermaals) dicht hoeft.
+// De app opent uit de opslag (snel, ook zonder internet) en vergelijkt daarna het hoofdbestand
+// van de site met het bestand dat nu draait. Zoals in Uitgelezen.
+const HUIDIG_SCRIPT = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src');
+async function kijkNaarNieuweVersie() {
+  if (!HUIDIG_SCRIPT || document.getElementById('nieuwe-versie')) return;
+  try {
+    const html = await (await fetch(import.meta.env.BASE_URL, { cache: 'no-store' })).text();
+    const online = html.match(/<script[^>]+type="module"[^>]+src="([^"]+\/assets\/[^"]+)"/)?.[1];
+    if (!online || online === HUIDIG_SCRIPT) return;
+  } catch {
+    return; // Geen internet: dan later nog eens.
+  }
+  const knop = Object.assign(document.createElement('button'), { id: 'nieuwe-versie', textContent: 'Nieuwe versie klaar · tik om te vernieuwen' });
+  knop.addEventListener('click', () => {
+    bewaarPlekNu();
+    location.reload();
+  });
+  document.body.append(knop);
+}
+if (HUIDIG_SCRIPT) {
+  setTimeout(kijkNaarNieuweVersie, 3000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && kijkNaarNieuweVersie());
+  setInterval(kijkNaarNieuweVersie, 30 * 60000);
+}
