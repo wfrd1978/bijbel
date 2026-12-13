@@ -10,10 +10,9 @@ Rustige Bijbellezer voor de iPad, als webapp op het beginscherm (PWA), online vi
 - Service worker `bijbel-v1`: app opent snel en werkt zonder internet.
 - Licht en donker: standaard 's avonds (20:00–7:00) donker en als de iPad donker staat (`bijbel:weergave`).
 
-## Leesplan (uitgezet)
+## Leesplan
 
-Op 13 dec gebouwd en getest, daarna op verzoek uitgezet. Terughalen: `LEESPLAN = true` in `src/main.js`.
-Alles is blijven staan:
+Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Instellingen (`bijbel:leesplanAan`, standaard uit). Onderdelen:
 
 - rooster `public/leesplan.json`: 730 dagen, per dag `{ d, ot, nt }` met de gedeelten als tekst ('Genesis 1-2'), uit Uitgelezen zonder podcast;
 - `src/leesplan.js`: voortgang in de database onder `leesplan` (`{ '12': { ot: '2026-12-13', nt: true } }`; `true` = gelezen zonder datum, via 'Ik ben bij dag N'), afvinken, de dag van nu (een vandaag voltooide dag blijft tot morgen staan), en welke hoofdstukken bij een gedeelte horen in de telling van de vertaling (Joël en Maleachi);
@@ -46,4 +45,5 @@ Alles is blijven staan:
 | 2026-12-13 | Verder lezen als kaart (ter test): in plaats van de groene balk een lichte kaart als een stukje bladzijde, met een gouden rand links. Bovenaan 'Verder lezen' en de vertaling, dan de eerste zinnen vanaf het vers waar je was (in de leesletter, met versnummer, hooguit vier regels; afgebroken aan het eind van een zin, `tekstVanaf` in `src/bijbeltekst.js`), onderaan de plek ('Johannes 1:4') en een rond pijltje. Tik op de kaart om daar verder te lezen. Ook in donker |
 | 2026-12-13 | Verder lezen als kaart: geen verbetering, teruggezet naar de groene balk |
 | 2026-12-13 | Zoeken als vergrootglas (ter test): de zoekbalk is weg; in de knoppenrij rechtsboven op de startpagina een rond vergrootglas (vóór de vertalingknop). Tik erop: het zoekveld verschijnt onder de kop en je kunt meteen typen (knop wordt groen). Nog eens tikken sluit en wist het zoeken. Tijdens het zoeken verdwijnt Verder lezen, zodat alleen de zoekresultaten te zien zijn; de knop 'Lees …' is even breed als de rest |
-| 2026-12-13 | Voorstel (alleen op de werkbranch, nog niet online; de eigenaar kijkt eerst mee): leesplan terug met een schakelaar in Instellingen ('De Bijbel in twee jaar volgen', `bijbel:leesplanAan`), kaart op de startpagina en pagina Leesplan in de vormgeving van Uitgelezen (kleur van het moment van de dag, gouden ring, de twee gedeelten, cijfertegels, 24 maanden, rondjes om af te vinken, 'Ik ben bij dag N' onderaan). Vertalingknop alleen nog in de lezer (niet op de startpagina en de boekpagina). In de lezer één knop Aa met lettergrootte en licht/donker. Boekentegels als kaartjes papier in de leesletter, met kopjes per deel (De wet, Geschiedenis, …) bij de volgorde Bijbel; op de telefoon twee naast elkaar |
+| 2026-12-13 | Leesplan terug en nieuwe opmaak (ter test, na meekijken goedgekeurd): leesplan met een schakelaar in Instellingen ('De Bijbel in twee jaar volgen', `bijbel:leesplanAan`), kaart op de startpagina en pagina Leesplan in de vormgeving van Uitgelezen (kleur van het moment van de dag, gouden ring, de twee gedeelten, cijfertegels, 24 maanden, rondjes om af te vinken, 'Ik ben bij dag N' onderaan). Vertalingknop alleen nog in de lezer (niet op de startpagina en de boekpagina). In de lezer één knop Aa met lettergrootte en licht/donker. Boekentegels als kaartjes papier in de leesletter, met kopjes per deel (De wet, Geschiedenis, …) bij de volgorde Bijbel; op de telefoon twee naast elkaar |
+| 2026-12-13 | Kleuren wit en lichtgrijs zoals in Uitgelezen in plaats van warm beige (achtergrond #f6f6f4, vlakken #ececea, kaartjes wit); donker blijft gelijk |
