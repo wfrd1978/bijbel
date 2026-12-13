@@ -763,6 +763,10 @@ async function toonVertalingen() {
     </section>`
         : ''
     }
+    <section class="blok">
+      <h2>Uitleg</h2>
+      <a class="knop omlijnd" href="#/uitleg">Bekijk de uitleg opnieuw</a>
+    </section>
     <p class="versie">Versie ${__VERSIE__}</p>`;
   if (BACKUP) koppelBackup();
   app.querySelector('#plan-aan').addEventListener('change', (ev) => {
@@ -793,6 +797,103 @@ async function toonVertalingen() {
     })
   );
   koppelInladen(toonVertalingen);
+}
+
+// --- Uitleg: rondleiding bij de eerste keer openen, met de belangrijkste keuzes ---
+async function toonUitleg(stap = 0) {
+  const [alle, info] = await Promise.all([vertalingen(), bijbelInfo()]);
+  const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
+  const weergave = lees('weergave', 'avond');
+  const schermen = [
+    {
+      titel: 'Welkom in Bijbel',
+      tekst: `<p>Een rustige plek om de Bijbel te lezen, met je eigen aantekeningen. Alles blijft op ${DEZE}: niets gaat online.</p>
+        <p>In een paar schermen zie je hoe het werkt, en kies je meteen hoe je wilt lezen. Je kunt alles later veranderen in Instellingen (het tandwiel rechtsboven).</p>`,
+    },
+    {
+      titel: 'Lezen',
+      tekst: `<ul class="ul-lijst">
+        <li><b>Kies een boek</b> op de startpagina en daarna een hoofdstuk. Met <b>Verder lezen</b> ga je terug naar waar je was.</li>
+        <li><b>Bladeren</b>: veeg naar links of rechts, of gebruik Vorig en Volgend onderaan.</li>
+        <li><b>Zoeken</b>: tik op het vergrootglas en typ bijvoorbeeld <i>jes 58</i> of <i>psalm 23</i>.</li>
+        <li><b>Aa</b> in de lezer: letters groter of kleiner, en licht of donker.</li>
+        <li>Het <b>huisje</b> brengt je terug naar de startpagina.</li></ul>`,
+    },
+    {
+      titel: 'Aantekeningen',
+      tekst: `<ul class="ul-lijst">
+        <li><b>Tik op een vers</b> (of op een paar verzen achter elkaar) en kies <b>+ Aantekening</b>. Je schrijft zoals in Notities.</li>
+        <li>Verzen met een aantekening krijgen een gouden stippellijn.</li>
+        <li>Alle aantekeningen staan bij het <b>notitie-icoon</b> rechtsboven op de startpagina: zoeken, wijzigen en verwijderen.</li></ul>`,
+    },
+    {
+      titel: 'Vertalingen',
+      tekst: `<p>In de lezer wissel je met de knop rechtsboven van vertaling. Vink er twee of drie aan, dan lees je ze <b>naast elkaar</b>, vers voor vers.</p>
+        ${
+          alle.length > 1
+            ? `<p class="ul-vraag">Welke vertaling wil je standaard? De app opent daar altijd in.</p>
+          <div class="ul-keuzes">${alle
+            .map((v) => `<button class="vertaling-kies${v.id === standaard ? ' aan' : ''}" data-std="${veilig(v.id)}"><span class="kaftje">${veilig(v.kort)}</span><span class="vk-tekst"><strong>${veilig(v.titel)}</strong></span></button>`)
+            .join('')}</div>`
+            : `<p>Je hebt nu één vertaling: <b>${veilig(info?.titel ?? '')}</b>. Meer toevoegen kan in Instellingen; daar kies je ook welke standaard is.</p>`
+        }`,
+    },
+    {
+      titel: 'Leesplan',
+      tekst: `<p><b>De Bijbel in twee jaar</b>: elke dag een gedeelte uit het Oude en het Nieuwe Testament. Op de startpagina staat dan een kaart met het gedeelte van vandaag; na het lezen vink je het af. Bij het leesplan horen ook je statistieken: wanneer en hoeveel je leest.</p>
+        <label class="schakel-rij ul-schakel">
+          <span><strong>Ik doe mee met het leesplan</strong><small>Uitzetten mag altijd: je voortgang blijft bewaard.</small></span>
+          <input type="checkbox" class="schakel" id="ul-plan"${leesplanAan() ? ' checked' : ''} />
+        </label>`,
+    },
+    {
+      titel: 'Licht of donker',
+      tekst: `<p>Hoe wil je de app zien? 's Avonds donker is rustig voor de ogen: overdag licht, vanaf acht uur 's avonds donker.</p>
+        <div class="keuzes ul-weergave" role="group" aria-label="Licht of donker">${WEERGAVEN.map(([id, naam]) => `<button data-weergave="${id}" aria-pressed="${weergave === id}">${naam}</button>`).join('')}</div>
+        <p class="ul-noot"><b>Backup.</b> Maak af en toe een backup in Instellingen: je aantekeningen, leesplan en statistieken in één bestand, bijvoorbeeld in iCloud Drive.</p>`,
+    },
+  ];
+  const n = schermen.length;
+  stap = Math.max(0, Math.min(n - 1, stap));
+  const s = schermen[stap];
+  const laatste = stap === n - 1;
+  app.innerHTML = `
+    <div class="uitleg">
+      <div class="ul-boven">
+        <span class="ul-stippen" aria-label="Scherm ${stap + 1} van ${n}">${schermen.map((_, i) => `<i${i === stap ? ' class="aan"' : ''}></i>`).join('')}</span>
+        ${laatste ? '' : '<button class="ul-over" id="ul-klaar-boven">Overslaan</button>'}
+      </div>
+      ${stap === 0 ? '<img class="logo ul-logo" src="icons/logo.svg" alt="" width="84" height="84" />' : ''}
+      <h1>${s.titel}</h1>
+      <div class="ul-tekst">${s.tekst}</div>
+      <div class="ul-knoppen">
+        ${stap > 0 ? '<button class="knop omlijnd" id="ul-terug">Terug</button>' : '<span></span>'}
+        <button class="knop" id="ul-verder">${laatste ? 'Begin met lezen' : 'Volgende'}</button>
+      </div>
+    </div>`;
+  window.scrollTo(0, 0);
+  const klaar = () => {
+    bewaar('uitlegGezien', true);
+    location.hash = '#/';
+  };
+  app.querySelector('#ul-verder').addEventListener('click', () => (laatste ? klaar() : toonUitleg(stap + 1)));
+  app.querySelector('#ul-terug')?.addEventListener('click', () => toonUitleg(stap - 1));
+  app.querySelector('#ul-klaar-boven')?.addEventListener('click', klaar);
+  app.querySelectorAll('[data-std]').forEach((k) =>
+    k.addEventListener('click', () => {
+      kiesVertaling(k.dataset.std);
+      bewaar('standaard', k.dataset.std);
+      toonUitleg(stap);
+    })
+  );
+  app.querySelector('#ul-plan')?.addEventListener('change', (ev) => bewaar('leesplanAan', ev.currentTarget.checked));
+  app.querySelectorAll('.ul-weergave [data-weergave]').forEach((k) =>
+    k.addEventListener('click', () => {
+      bewaar('weergave', k.dataset.weergave);
+      window.bijbelThema?.toepassen();
+      app.querySelectorAll('.ul-weergave [data-weergave]').forEach((x) => x.setAttribute('aria-pressed', String(x === k)));
+    })
+  );
 }
 
 // --- Backup: maken via het deelmenu, terugzetten door samen te voegen ---
@@ -1241,7 +1342,13 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 // --- Route ---
 async function route() {
   const h = location.hash;
-  bewaar('laatstePagina', h || '#/');
+  // De uitleg verschijnt één keer, zodra er een vertaling is (ook voor wie de app al gebruikte).
+  if (h !== '#/uitleg' && !route.uitlegGezien && lees('uitlegGezien') !== true && (await vertalingen()).length) {
+    route.uitlegGezien = true;
+    location.hash = '#/uitleg';
+    return;
+  }
+  if (h !== '#/uitleg') bewaar('laatstePagina', h || '#/');
   const lezen = h.match(/^#\/lees\/([0-9A-Z]{3})\/(\d+)$/);
   const boek = h.match(/^#\/boek\/([0-9A-Z]{3})$/);
   document.body.classList.toggle('lezen', Boolean(lezen));
@@ -1251,6 +1358,7 @@ async function route() {
     else if (h === '#/vertalingen') await toonVertalingen();
     else if (h === '#/aantekeningen') await toonAantekeningen();
     else if (h === '#/statistieken') await toonStatistieken();
+    else if (h === '#/uitleg') await toonUitleg();
     else if (h === '#/leesplan' && leesplanAan()) {
       toonLeesplan.blok = null;
       await toonLeesplan();
