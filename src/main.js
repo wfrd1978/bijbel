@@ -8,15 +8,16 @@ import { opmaakHtml, startOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
-import { haalRooster, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
-import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
+import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
+import { maakBackup, leesBackup, zetBackupTerug, leesUitgelezen, zetUitgelezenTerug } from './backup.js';
+import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
 // Het leesplan 'De Bijbel in twee jaar' volg je als je het aanzet in Instellingen ('bijbel:leesplanAan').
 const leesplanAan = () => lees('leesplanAan', false) === true;
 // De backup (stap 5) is gebouwd maar staat nog uit tot de eigenaar hem wil; zet op true om hem te tonen.
-const BACKUP = false;
+const BACKUP = true;
 const app = document.getElementById('app');
 
 // Op welk apparaat draait de app? Voor teksten als 'deze iPad' of 'deze iPhone'.
@@ -438,6 +439,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
   const naar = (x) => (x ? `#/lees/${x.code}/${x.hoofdstuk}` : '');
+  onthoudMoment(code, nr, info.kort);
   const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
   // Het leesplanvak staat onder de tekst, in dezelfde kolom.
@@ -487,6 +489,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   app.querySelector('[data-plan-af]')?.addEventListener('click', async (ev) => {
     const { e, p } = plan;
     const v = await markeer(e.d, [p.soort]);
+    await registreer(e.d, [p.soort], { hoe: 'gelezen', vertaling: info.kort, woorden: await woordenVan(e[p.soort], info.telling) }).catch(() => {});
     const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
     if (ander) return gaNaarGedeelte(e[ander], info.telling);
     melding(`Dag ${e.d} gelezen.`);
@@ -699,6 +702,7 @@ function toonWelkom() {
 async function toonVertalingen() {
   const [alle, info] = await Promise.all([vertalingen(), bijbelInfo()]);
   const weergave = lees('weergave', 'avond');
+  const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
   app.innerHTML = `
     <header class="kop">
       <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
@@ -706,15 +710,16 @@ async function toonVertalingen() {
     </header>
     <section class="blok">
       <h2>Vertalingen</h2>
+      ${alle.length > 1 ? '<p class="zacht klein vt-uitleg">Tik op een vertaling om hem standaard te maken: de app opent daar altijd in. In de lezer kun je even wisselen.</p>' : ''}
       ${
         alle.length
           ? alle
               .map(
                 (v) => `
         <div class="vertaling-rij">
-          <button class="vertaling-kies${v.id === info?.id ? ' aan' : ''}" data-id="${veilig(v.id)}">
+          <button class="vertaling-kies${v.id === standaard ? ' aan' : ''}" data-id="${veilig(v.id)}">
             <span class="kaftje">${veilig(v.kort)}</span>
-            <span class="vk-tekst"><strong>${veilig(v.titel)}</strong><small>${v.id === info?.id ? 'Je leest hierin · ' : ''}${v.hoofdstukken} hoofdstukken</small></span>
+            <span class="vk-tekst"><strong>${veilig(v.titel)}</strong><small>${v.id === standaard ? '<b class="std-label">Standaard</b> · ' : ''}${v.id !== standaard && v.id === info?.id ? 'Je leest hierin · ' : ''}${v.hoofdstukken} hoofdstukken</small></span>
           </button>
           <button class="rond-knop weg" data-weg="${veilig(v.id)}" aria-label="Verwijder ${veilig(v.titel)}">${PRULLENBAK}</button>
         </div>`
@@ -745,12 +750,16 @@ async function toonVertalingen() {
       BACKUP
         ? `<section class="blok">
       <h2>Backup</h2>
-      <p class="zacht klein">Je aantekeningen en voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
+      <p class="zacht klein">Je aantekeningen, het leesplan, je statistieken en voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
       <div class="backup-knoppen">
         <button class="knop" id="maak-backup">Maak backup</button>
-        <label class="knop omlijnd">Zet backup terug<input type="file" id="backup-kies" accept=".json,application/json" hidden /></label>
+        <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Zet backup terug<input type="file" class="terug-kies" data-soort="eigen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
       </div>
       <p class="zacht klein">${backupDatum()}</p>
+      <h3 class="blok-sub">Uit Uitgelezen</h3>
+      <p class="zacht klein">Haal je leesplan en statistieken op uit een backup van Uitgelezen (het bestand dat je daar met 'Maak backup' bewaart). Wat hier al staat, blijft staan: gelezen dagen komen erbij.</p>
+      <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Leesplan ophalen uit Uitgelezen<input type="file" class="terug-kies" data-soort="uitgelezen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
+      ${backupVandaag() ? '' : '<p class="klein waarschuw">Maak eerst een backup van deze app. Daarna kun je terugzetten en ophalen.</p>'}
     </section>`
         : ''
     }
@@ -763,6 +772,7 @@ async function toonVertalingen() {
   app.querySelectorAll('.vertaling-kies').forEach((k) =>
     k.addEventListener('click', () => {
       kiesVertaling(k.dataset.id);
+      bewaar('standaard', k.dataset.id);
       toonVertalingen();
     })
   );
@@ -815,27 +825,39 @@ function koppelBackup() {
     melding('Backup gemaakt.');
     toonVertalingen();
   });
-  const invoer = app.querySelector('#backup-kies');
-  invoer.addEventListener('change', async () => {
-    const bestand = invoer.files?.[0];
-    invoer.value = '';
-    if (!bestand) return;
-    let b;
-    try {
-      b = leesBackup(await bestand.text());
-    } catch (fout) {
-      return melding(fout.message);
-    }
-    const van = b.gemaakt ? ` van ${new Date(b.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
-    const vraag =
-      `Backup${van} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\n` +
-      `Wat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Je voorkeuren worden die uit de backup.`;
-    if (!confirm(vraag)) return;
-    const { erbij, totaal } = await zetBackupTerug(b);
-    window.bijbelThema?.toepassen();
-    melding(`Teruggezet: ${erbij} aantekening${erbij === 1 ? '' : 'en'} erbij, nu ${totaal} in totaal.`);
-    toonVertalingen();
-  });
+  app.querySelectorAll('.terug-kies').forEach((invoer) =>
+    invoer.addEventListener('change', async () => {
+      const bestand = invoer.files?.[0];
+      invoer.value = '';
+      if (!bestand) return;
+      const datum = (iso) => (iso ? ` van ${new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '');
+      try {
+        const tekst = await bestand.text();
+        if (invoer.dataset.soort === 'uitgelezen') {
+          const u = leesUitgelezen(tekst);
+          const dagen = Object.values(u.leesplan).filter((d) => d.ot && d.nt).length;
+          if (!confirm(`Leesplan uit de backup van Uitgelezen${datum(u.gemaakt)} ophalen? Daarin staan ${dagen} gelezen dagen.\n\nWat nu op ${DEZE} staat blijft staan: gelezen dagen komen erbij, ook de statistieken.`)) return;
+          const { erbij } = await zetUitgelezenTerug(u);
+          melding(erbij ? `${erbij} ${erbij === 1 ? 'dag' : 'dagen'} van het leesplan erbij.` : 'Er kwam niets bij: je had alles al.');
+        } else {
+          const b = leesBackup(tekst);
+          if (!confirm(`Backup${datum(b.gemaakt)} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\nWat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan en je statistieken komen erbij. Je voorkeuren worden die uit de backup.`)) return;
+          const { erbij, totaal } = await zetBackupTerug(b);
+          window.bijbelThema?.toepassen();
+          melding(`Teruggezet: ${erbij} aantekening${erbij === 1 ? '' : 'en'} erbij, nu ${totaal} in totaal.`);
+        }
+        toonVertalingen();
+      } catch (fout) {
+        melding(fout?.message || 'Dat lukte niet.');
+      }
+    })
+  );
+}
+
+// Terugzetten en ophalen wijzigen je gegevens: dat kan pas als je vandaag een backup maakte.
+function backupVandaag() {
+  const op = lees('laatsteBackup');
+  return Boolean(op) && vandaagIso(new Date(op)) === vandaagIso();
 }
 
 // --- Leesplan: De Bijbel in twee jaar ---
@@ -860,6 +882,24 @@ const gedeelteA = (gedeelte, telling, inhoud, klas = '') => {
   const { href, vers } = gedeelteLink(gedeelte, telling);
   return `<a class="${klas}" href="${href}" data-vers="${veilig(vers)}">${inhoud}</a>`;
 };
+
+// Hoeveel woorden een gedeelte telt in de vertaling waarin je leest (voor 'ongeveer N bladzijden').
+async function woordenVan(gedeelte, telling) {
+  let n = 0;
+  for (const st of stukken(gedeelte, telling)) n += telWoorden(await hoofdstuk(st.code, st.hoofdstuk).catch(() => null), st.verzen || '');
+  return n;
+}
+
+// Leesmoment: blijf je minstens twintig seconden bij een hoofdstuk, dan onthoudt de app wanneer.
+let momentKlok = null;
+function onthoudMoment(code, hoofdstuk, vertaling) {
+  clearTimeout(momentKlok);
+  const hier = location.hash;
+  const op = new Date().toISOString();
+  momentKlok = setTimeout(() => {
+    if (location.hash === hier && document.visibilityState === 'visible') bewaarMoment({ op, code, hoofdstuk, vertaling }).catch(() => {});
+  }, 20000);
+}
 
 // In de lezer: hoort dit hoofdstuk bij de dag van nu (of de volgende)?
 async function planInLezer(code, nr, telling) {
@@ -938,6 +978,7 @@ async function toonLeesplan() {
         <div class="lp-tegel goud"><strong>${procent.toLocaleString('nl-NL')}<small>%</small></strong><span>van de Bijbel</span></div>
         <div class="lp-tegel"><strong>${DAGEN - klaar}</strong><span>dagen te gaan</span></div>
       </div>
+      <a class="st-link" href="#/statistieken"><span>Statistieken</span><small>wat, hoeveel en wanneer je las</small><b aria-hidden="true">›</b></a>
       <h3 class="lp-kopje">Per maand</h3>
       ${raster}
       <div class="lp-blokkop">
@@ -961,7 +1002,9 @@ async function toonLeesplan() {
   app.querySelectorAll('.lp-vink').forEach((k) =>
     k.addEventListener('click', async () => {
       const e = rooster[Number(k.dataset.dag) - 1];
-      await markeer(e.d, delenVan(e), !dagKlaar(await planVoortgang(), e));
+      const aan = !dagKlaar(await planVoortgang(), e);
+      await markeer(e.d, delenVan(e), aan);
+      await registreer(e.d, delenVan(e), { aan, hoe: 'elders' }).catch(() => {});
       const y = window.scrollY;
       await toonLeesplan();
       window.scrollTo(0, y);
@@ -977,6 +1020,102 @@ async function toonLeesplan() {
     melding(`Je bent bij dag ${n}.`);
     toonLeesplan();
   });
+}
+
+// --- Statistieken: het leesplan (zoals in Uitgelezen) en wanneer je leest ---
+const DAGDEEL_NAAM = { ochtend: 'Ochtend', middag: 'Middag', avond: 'Avond', nacht: 'Nacht' };
+const DAGDEEL_ZIN = { ochtend: "Je leest het vaakst 's ochtends", middag: "Je leest het vaakst 's middags", avond: "Je leest het vaakst 's avonds", nacht: "Je leest het vaakst 's nachts" };
+const getal = (n) => Number(n || 0).toLocaleString('nl-NL');
+const dagMaand = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+async function toonStatistieken() {
+  const [rooster, v, st, momenten, alleAant] = await Promise.all([haalRooster(), planVoortgang(), statistiek(), leesmomenten(), aantekeningen()]);
+  const plan = rooster && Object.keys(v).length ? berekenStatistiek({ rooster, voortgang: v, stats: st, aantekeningen: alleAant }) : null;
+  // Wanneer: je leesmomenten in de app, aangevuld met de tijd waarop je leesplandagen afvinkte (ook uit Uitgelezen).
+  const tijden = [...momenten.map((m) => m.op), ...Object.values(st.gedeelten).map((g) => g.tijd).filter(Boolean)];
+  const uren = perUur(tijden.map((op) => ({ op })));
+  const max = Math.max(1, ...uren);
+  const delen = { ochtend: 0, middag: 0, avond: 0, nacht: 0 };
+  for (const t of tijden) delen[dagdeelVan(t)]++;
+  const vaakst = Object.entries(delen).sort((a, b) => b[1] - a[1])[0];
+  const hoogste = uren.indexOf(Math.max(...uren));
+  const staven = uren
+    .map((n, u) => `<div class="st-uur" title="${u}:00 – ${u + 1}:00 · ${n}×" aria-label="${u} uur: ${n} keer"><i style="height:${n ? Math.max(6, Math.round((n / max) * 100)) : 0}%"></i>${u === hoogste && n ? `<b>${n}×</b>` : ''}</div>`)
+    .join('');
+  // Laatste momenten, per dag.
+  const perDag = new Map();
+  for (const m of [...momenten].reverse().slice(0, 60)) {
+    const dag = vandaagIso(new Date(m.op));
+    if (!perDag.has(dag)) perDag.set(dag, []);
+    perDag.get(dag).push(m);
+  }
+  const tijd = (iso) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  const dagNaam = (iso) => {
+    const d = new Date(`${iso}T12:00:00`);
+    const vandaag = vandaagIso();
+    if (iso === vandaag) return 'Vandaag';
+    if (iso === vandaagIso(new Date(Date.now() - 864e5))) return 'Gisteren';
+    const t = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const p = plan?.langstePauze;
+  const regels = plan
+    ? [
+        ['Gelezen', plan.bladzijden ? `ongeveer ${getal(plan.bladzijden)} ${plan.bladzijden === 1 ? 'bladzijde' : 'bladzijden'}` : '—', plan.woorden ? `${getal(plan.woorden)} woorden` : 'telt zodra je in de app een gedeelte voltooit'],
+        ['Zo gedaan', [['gelezen', 'in de app'], ['elders', 'ergens anders'], ['geluisterd', 'geluisterd'], ['onbekend', 'van vóór de statistieken']].filter(([k]) => plan.hoe[k]).map(([k, w]) => `${plan.hoe[k]} ${w}`).join(' · ') || '—', 'gedeelten van het leesplan'],
+        ...(plan.minuten ? [['Geluisterd', `${getal(plan.minuten)} minuten`, 'Basisbijbel, via de podcast in Uitgelezen']] : []),
+        ['Vertalingen', Object.entries(plan.vertalingen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${veilig(k)} ${n}×`).join(' · ') || '—', ''],
+        ['Leesdagen', plan.start ? `${plan.leesdagen} van ${plan.periodeDagen}` : '—', plan.start ? `sinds ${dagMaand(plan.start)}` : ''],
+        ['Even niet gelezen', plan.zonderLezen ? `${plan.zonderLezen} ${plan.zonderLezen === 1 ? 'dag' : 'dagen'}` : 'geen dag', p ? `langste pauze ${p.dagen} ${p.dagen === 1 ? 'dag' : 'dagen'} (${p.van === p.tot ? dagMaand(p.van) : `${dagMaand(p.van)} – ${dagMaand(p.tot)}`})` : ''],
+        ['Tempo', plan.perWeek ? `${getal(plan.perWeek)} dagen per week` : '—', plan.klaarOp ? `zo ben je rond ${new Date(`${plan.klaarOp}T12:00:00`).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })} klaar` : ''],
+        ['Bijbelboeken uit', plan.boekenUit.length ? plan.boekenUit.map((b) => veilig(b.naam)).join(', ') : 'nog geen', ''],
+        ['Aantekeningen', String(plan.aantekeningen), ''],
+      ]
+    : [];
+  app.innerHTML = `
+    <header class="kop">
+      <button class="rond-knop terug-knop" aria-label="Terug">${PIJL_TERUG}</button>
+      <h1>Statistieken</h1>
+    </header>
+    <section class="st-pagina">
+      ${
+        plan
+          ? `<div class="lp-tegels">
+              <div class="lp-tegel donker"><strong>${plan.totaalDagen}</strong><span>van ${DAGEN} dagen</span></div>
+              <div class="lp-tegel goud"><strong>${getal(plan.bladzijden)}</strong><span>bladzijden</span></div>
+              <div class="lp-tegel"><strong>${plan.leesdagen}</strong><span>leesdagen</span></div>
+            </div>
+            <h3 class="lp-kopje">Het leesplan</h3>
+            <dl class="st-lijst">${regels.map(([k, w, z]) => `<div><dt>${k}</dt><dd>${w}${z ? `<small>${z}</small>` : ''}</dd></div>`).join('')}</dl>`
+          : ''
+      }
+      <h3 class="lp-kopje">Wanneer je leest</h3>
+      ${
+        tijden.length
+          ? `<div class="st-delen">${Object.entries(delen).map(([k, n]) => `<div class="st-deel${vaakst[0] === k && n ? ' vaakst' : ''}"><strong>${n}</strong><span>${DAGDEEL_NAAM[k]}</span></div>`).join('')}</div>
+             <div class="st-uren" role="img" aria-label="Hoe vaak je las per uur van de dag">${staven}</div>
+             <div class="st-as"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+             ${vaakst[1] ? `<p class="zacht klein st-zin">${DAGDEEL_ZIN[vaakst[0]]}, het meest tussen ${hoogste}:00 en ${hoogste + 1}:00.</p>` : ''}`
+          : '<p class="zacht">Zodra je leest, zie je hier op welke momenten van de dag. Een hoofdstuk telt als je er minstens twintig seconden bij blijft.</p>'
+      }
+      ${
+        perDag.size
+          ? `<h3 class="lp-kopje">Laatst gelezen</h3>
+             <div class="st-momenten">${[...perDag]
+               .map(
+                 ([dag, lijst], i) => `<div class="st-dag"${i >= 7 ? ' hidden' : ''}><h4>${veilig(dagNaam(dag))}</h4>${lijst
+                   .map((m) => `<a class="st-moment" href="#/lees/${m.code}/${m.hoofdstuk}"><time>${tijd(m.op)}</time><span>${veilig(boekNaam(m.code))} ${m.hoofdstuk}</span>${m.vertaling ? `<small>${veilig(m.vertaling)}</small>` : ''}</a>`)
+                   .join('')}</div>`
+               )
+               .join('')}</div>
+             ${perDag.size > 7 ? '<button class="link-knop st-meer">Toon meer dagen</button>' : ''}`
+          : ''
+      }
+    </section>`;
+  app.querySelector('.st-meer')?.addEventListener('click', (ev) => {
+    app.querySelectorAll('.st-dag[hidden]').forEach((d) => (d.hidden = false));
+    ev.currentTarget.remove();
+  });
+  app.querySelector('.terug-knop').addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = '#/')));
 }
 
 // Kaart op de startpagina (zoals in Uitgelezen): kleur van het moment van de dag, ring met je voortgang,
@@ -1044,6 +1183,7 @@ function koppelPlanKaart() {
     const e = rooster?.[Number(kaart.dataset.dag) - 1];
     if (!e) return;
     await markeer(e.d, delenVan(e));
+    await registreer(e.d, delenVan(e), { hoe: 'elders' }).catch(() => {});
     melding(`Dag ${e.d} gelezen`);
     toonStart();
   });
@@ -1110,6 +1250,7 @@ async function route() {
     else if (boek) await toonBoek(boek[1]);
     else if (h === '#/vertalingen') await toonVertalingen();
     else if (h === '#/aantekeningen') await toonAantekeningen();
+    else if (h === '#/statistieken') await toonStatistieken();
     else if (h === '#/leesplan' && leesplanAan()) {
       toonLeesplan.blok = null;
       await toonLeesplan();
@@ -1121,6 +1262,11 @@ async function route() {
 }
 startOpmaak();
 window.addEventListener('hashchange', route);
+// De app opent in de standaardvertaling (Instellingen); in de lezer kun je even wisselen.
+{
+  const std = lees('standaard');
+  if (typeof std === 'string') kiesVertaling(std);
+}
 // Open je de app opnieuw (zonder adres erachter), dan ga je naar de pagina waar je was.
 {
   const laatst = lees('laatstePagina');

@@ -1,10 +1,11 @@
 // Backup van de hele app: aantekeningen (ook de lijst met verwijderde), de voortgang van het
-// leesplan en de voorkeuren ('bijbel:…'). De Bijbeltekst zelf gaat er nooit in.
+// leesplan, de statistieken, je leesmomenten en de voorkeuren ('bijbel:…'). De Bijbeltekst zelf gaat er nooit in.
 // Terugzetten voegt samen: er gaat niets verloren dat nu op de iPad staat, behalve wat in de
 // backup later is verwijderd dan het hier voor het laatst is gewijzigd.
 import { db } from './db.js';
 import { aantekeningen, verwijderde, schoneAantekeningen, laatst } from './aantekeningen.js';
 import { voortgang, DAGEN } from './leesplan.js';
+import { statistiek, leesmomenten, schoneStatistiek, schoneMomenten, voegStatistiekSamen, voegMomentenSamen } from './statistiek.js';
 
 export const SOORT = 'bijbel-backup';
 const VOORVOEGSEL = 'bijbel:';
@@ -82,8 +83,38 @@ export function leesBackup(tekst) {
     aantekeningen: schoneAantekeningen(b.aantekeningen) ?? [],
     aantekeningenWeg: voegWegSamen([], Array.isArray(b.aantekeningenWeg) ? b.aantekeningenWeg : []),
     leesplan: schoonLeesplan(b.leesplan),
+    statistiek: schoneStatistiek(b.statistiek),
+    leesmomenten: schoneMomenten(b.leesmomenten),
     voorkeuren,
   };
+}
+
+// Een backup van Uitgelezen: alleen het leesplan (bijbelVoortgang) en de statistieken nemen we over.
+export function leesUitgelezen(tekst) {
+  let b;
+  try {
+    b = JSON.parse(tekst);
+  } catch {
+    throw new Error('Dit bestand is geen backup van Uitgelezen.');
+  }
+  if (!b || b.app !== 'boeken-app') throw new Error('Dit bestand is geen backup van Uitgelezen.');
+  const leesplan = schoonLeesplan(b.bijbelVoortgang);
+  if (!Object.keys(leesplan).length) throw new Error('In deze backup van Uitgelezen staat geen leesplan.');
+  return { gemaakt: typeof b.gemaakt === 'string' ? b.gemaakt : '', leesplan, statistiek: schoneStatistiek(b.bijbelStatistiek) };
+}
+
+// Leesplan en statistieken uit Uitgelezen samenvoegen met wat hier staat. Geeft het aantal dagen dat erbij kwam.
+export async function zetUitgelezenTerug(u) {
+  let erbij = 0;
+  await db.transaction('rw', db.instellingen, async () => {
+    const hier = await voortgang();
+    const samen = voegLeesplanSamen(hier, u.leesplan);
+    const klaar = (v) => Object.values(v).filter((d) => d.ot || d.nt).length;
+    erbij = klaar(samen) - klaar(hier);
+    await db.instellingen.put({ sleutel: 'leesplan', waarde: samen });
+    if (u.statistiek) await db.instellingen.put({ sleutel: 'statistiek', waarde: voegStatistiekSamen(await statistiek(), u.statistiek) });
+  });
+  return { erbij };
 }
 
 // --- Met de opslag ---
@@ -109,6 +140,8 @@ export async function maakBackup(nu = new Date()) {
     aantekeningen: await aantekeningen(),
     aantekeningenWeg: await verwijderde(),
     leesplan: await voortgang(),
+    statistiek: await statistiek(),
+    leesmomenten: await leesmomenten(),
     voorkeuren: voorkeurenNu(),
   };
   const dag = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
@@ -127,6 +160,8 @@ export async function zetBackupTerug(b) {
     await db.instellingen.put({ sleutel: 'aantekeningen', waarde: samen });
     await db.instellingen.put({ sleutel: 'aantekeningenWeg', waarde: weg });
     await db.instellingen.put({ sleutel: 'leesplan', waarde: plan });
+    if (b.statistiek) await db.instellingen.put({ sleutel: 'statistiek', waarde: voegStatistiekSamen(await statistiek(), b.statistiek) });
+    if (b.leesmomenten?.length) await db.instellingen.put({ sleutel: 'leesmomenten', waarde: voegMomentenSamen(await leesmomenten(), b.leesmomenten) });
     verslag = { erbij: samen.filter((a) => !ids.has(a.id)).length, totaal: samen.length };
   });
   try {

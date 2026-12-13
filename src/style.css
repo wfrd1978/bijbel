@@ -537,3 +537,60 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
   .bk-gedeelte { padding: 10px 12px; min-height: 84px; }
   .bk-plan { font-size: 13px; }
 }
+
+/* --- Statistieken --- */
+.st-pagina { padding-bottom: 60px !important; }
+.st-link { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--papier); border: 1px solid var(--papier-rand); text-decoration: none; }
+.st-link span { font-weight: 700; font-size: 16px; }
+.st-link small { flex: 1; color: var(--zacht); font-size: 14px; }
+.st-link b { font-size: 22px; color: var(--accent); }
+.st-lijst { margin: 6px 0 0; }
+.st-lijst > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--lijn); font-size: 15px; }
+.st-lijst dt { color: var(--zacht); }
+.st-lijst dd { margin: 0; font-weight: 600; }
+.st-lijst dd small { display: block; font-weight: 400; color: var(--zacht); font-size: 13px; margin-top: 2px; }
+.st-delen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 16px; }
+.st-deel { border-radius: 14px; padding: 12px 10px; background: var(--vlak); display: flex; flex-direction: column; gap: 2px; }
+.st-deel strong { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.st-deel span { font-size: 12px; font-weight: 600; color: var(--zacht); }
+.st-deel.vaakst { background: var(--accent-zacht); box-shadow: inset 0 0 0 2px var(--accent); }
+.st-uren { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 120px; padding-top: 18px; border-bottom: 1px solid var(--lijn); }
+.st-uur { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.st-uur i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.st-uur b { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 2px); font-size: 11px; font-weight: 700; color: var(--tekst); white-space: nowrap; }
+.st-uur:has(i[style*="height:100%"]) b { bottom: auto; top: -16px; }
+.st-as { display: flex; justify-content: space-between; font-size: 11px; color: var(--zacht); margin-top: 4px; }
+.st-zin { margin: 10px 0 0; }
+.st-dag h4 { margin: 16px 0 4px; font-size: 14px; font-weight: 700; color: var(--zacht); }
+.st-moment { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--lijn); text-decoration: none; }
+.st-moment time { flex: none; width: 3.2em; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
+.st-moment span { flex: 1; font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 17px; }
+.st-moment small { color: var(--zacht); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+@media (max-width: 600px) { .st-lijst > div { grid-template-columns: 8em 1fr; } }
+.blok-sub { font-size: 16px; margin: 22px 0 4px; }
+.knop.uit { opacity: 0.4; pointer-events: none; }
+.waarschuw { color: var(--rood); margin-top: 6px; }
+.std-label { color: var(--accent); font-weight: 800; }
+.vt-uitleg { margin: -4px 0 10px; }
+
+/* --- Eén familie met de leesplankaart: diep groen verloop, gouden labels, leesletter --- */
+.verder {
+  position: relative; overflow: hidden; isolation: isolate;
+  flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 16px 64px 16px 20px !important; border-radius: 22px;
+  background: linear-gradient(165deg, #0f3d2e 0%, #17533f 60%, #1f6650 100%); color: #fff;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.06), 0 10px 26px rgb(15 61 46 / 0.18);
+}
+.verder::after { content: ''; position: absolute; z-index: -1; width: 180px; height: 180px; right: -70px; top: -90px; border-radius: 50%; background: radial-gradient(circle, rgb(243 207 107 / 0.35), transparent 70%); }
+.verder span { font-size: 12px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase; color: #f3cf6b; opacity: 1; }
+.verder strong { font-family: 'Iowan Old Style', Palatino, Georgia, serif; font-size: 22px; font-weight: 700; }
+.verder b { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; background: rgb(255 255 255 / 0.14); display: flex; align-items: center; justify-content: center; font-size: 24px; padding-bottom: 3px; }
+.schakelaar { border-radius: 16px; }
+.schakelaar button { border-radius: 12px; }
+.schakelaar button[aria-pressed="true"] { background: #0f3d2e; color: #fff; }
+.vertaling-knop, .zoek-knop[aria-expanded="true"], .aa-knop[aria-expanded="true"], .knop:not(.omlijnd) { background: #0f3d2e; color: #fff; }
+:root[data-thema="donker"] .schakelaar button[aria-pressed="true"], :root[data-thema="donker"] .vertaling-knop, :root[data-thema="donker"] .knop:not(.omlijnd) { background: #1d6650; }
+@media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .schakelaar button[aria-pressed="true"], :root:not([data-thema="licht"]) .vertaling-knop, :root:not([data-thema="licht"]) .knop:not(.omlijnd) { background: #1d6650; } }
+.lp-tegel.donker { background: linear-gradient(165deg, #0f3d2e, #1d6650); }
+.lp-tegel.donker span { color: #f3cf6b; }
+.st-link { border-radius: 16px; }
