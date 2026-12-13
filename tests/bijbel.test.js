@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { delen, bibleUrl } from '../src/bijbel.js';
+import { delen } from '../src/bijbel.js';
 
 describe('Bijbelgedeelten', () => {
   it('één hoofdstuk', () => {
-    expect(delen('Genesis 1').map(bibleUrl)).toEqual(['https://www.bible.com/nl/bible/1276/GEN.1.BB']);
+    expect(delen('Genesis 1').map(({ code, hoofdstuk, verzen }) => [code, hoofdstuk, verzen || ''])).toEqual([['GEN', 1, '']]);
   });
   it('verzen', () => {
-    expect(delen('Handelingen 8: 26-40').map(bibleUrl)).toEqual(['https://www.bible.com/nl/bible/1276/ACT.8.26-40.BB']);
+    expect(delen('Handelingen 8: 26-40').map(({ code, hoofdstuk, verzen }) => [code, hoofdstuk, verzen])).toEqual([['ACT', 8, '26-40']]);
     expect(delen('Psalmen 119: 33-64')[0].tekst).toBe('Psalmen 119: 33-64');
   });
   it('meerdere hoofdstukken', () => {

@@ -1,6 +1,6 @@
 // Bijbelboeken, verwijzingen ('Genesis 1', 'Handelingen 8: 26-40'), telling en bladeren.
 
-// Boeken van de Bijbel naar de afkortingen die bible.com gebruikt.
+// Boeken van de Bijbel naar hun afkortingen (de gangbare drieletter-codes).
 const BOEKEN = {
   genesis: 'GEN', exodus: 'EXO', leviticus: 'LEV', numeri: 'NUM', deuteronomium: 'DEU', jozua: 'JOS',
   richteren: 'JDG', richters: 'JDG', rechters: 'JDG', ruth: 'RUT', '1 samuel': '1SA', '2 samuel': '2SA',
@@ -77,10 +77,6 @@ export function inBereik(vers, verzen) {
   const [van, tot = van] = verzen.split('-').map(Number);
   const [a, b = a] = String(vers).split('-').map(Number);
   return b >= van && a <= tot;
-}
-
-export function bibleUrl(deel) {
-  return `https://www.bible.com/nl/bible/1276/${deel.code}.${deel.hoofdstuk}${deel.verzen ? `.${deel.verzen}` : ''}.BB`;
 }
 
 // Alle boeken in de gewone volgorde, met hun naam zoals de NBV ze schrijft.
