@@ -46,6 +46,7 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | 3e | ~~Leesplan De Bijbel in twee jaar: knop Leesplan bovenaan de startpagina (geen kaartje meer), afvinken in de lezer, pagina Leesplan die opent bij de laatst afgevinkte dag, met 'Ik ben bij dag N'~~ — getest en goed; nu aan/uit in Instellingen, opmaak als in Uitgelezen (ter test, 13 dec) |
 | 4 | Aantekeningen delen en ophalen (samenvoegen) tussen deze app en Uitgelezen op de iPhone; in Uitgelezen eerst een backup |
 | 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen; ook het leesplan ophalen uit een backup van Uitgelezen — aan (ter test, 13 dec) |
+| 6 | Uitleg bij de eerste keer openen (rondleiding van een paar schermen): hoe de app werkt (lezen, bladeren, zoeken, aantekeningen, naast elkaar lezen, Aa, backup) en meteen kiezen: standaardvertaling, meedoen met het leesplan, licht/donker. Eén keer te zien (onthouden in `bijbel:uitlegGezien`), later terug te halen via Instellingen. Ook wie de app al gebruikt krijgt hem de volgende keer één keer te zien |
 
 ## Backup (stap 5): stand en gedachten
 
