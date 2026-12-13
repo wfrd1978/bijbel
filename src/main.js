@@ -312,7 +312,7 @@ async function toonBoek(code) {
   const plek = lees('leesplek');
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="#/" aria-label="Terug naar alle boeken">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>${veilig(boekNaam(code))}</h1>
 
     </header>
@@ -604,7 +604,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
     <header class="kop lezer-kop">
-      <a class="rond-knop" href="#/boek/${code}" aria-label="Terug naar ${veilig(boekNaam(code))}">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina(`#/boek/${code}`)}" aria-label="Terug">${PIJL_TERUG}</a>
       <a class="rond-knop huis-knop" href="#/" aria-label="Naar het begin: Oude en Nieuwe Testament">${HUIS}</a>
       <h1 class="lezer-titel">${veilig(boekNaam(code))} ${nr}</h1>
       <div class="kop-rechts">
@@ -744,7 +744,7 @@ async function toonAantekeningen() {
   const volgorde = lees('aantVolgorde', 'bijbel') === 'nieuwste' ? 'nieuwste' : 'bijbel';
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Aantekeningen</h1>
       <div class="kop-rechts"><span class="zacht">${alle.length}</span></div>
     </header>
@@ -862,7 +862,7 @@ async function toonVertalingen() {
   const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Instellingen</h1>
     </header>
     <section class="blok inst">
@@ -1193,7 +1193,7 @@ async function toonLeesplan() {
   const info = await bijbelInfo();
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
   if (!rooster) {
-    app.innerHTML = `<header class="kop"><a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
+    app.innerHTML = `<header class="kop"><a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
     return;
   }
   const t = info?.telling;
@@ -1227,7 +1227,7 @@ async function toonLeesplan() {
   };
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Leesplan</h1>
     </header>
     <section class="lp-pagina">
@@ -1374,7 +1374,7 @@ async function toonStatistieken() {
     app.querySelectorAll('.st-dag[hidden]').forEach((d) => (d.hidden = false));
     ev.currentTarget.remove();
   });
-  app.querySelector('.terug-knop').addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = '#/')));
+  app.querySelector('.terug-knop').addEventListener('click', () => (location.hash = vorigePagina('#/')));
 }
 
 // Kaart op de startpagina (zoals in Uitgelezen): kleur van het moment van de dag, ring met je voortgang,
@@ -1500,6 +1500,23 @@ window.addEventListener('pagehide', bewaarPlekNu);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && bewaarPlekNu());
 
 // --- Route ---
+// --- Terug: altijd naar de pagina waar je vandaan kwam ---
+// Een lijstje van de pagina's waar je doorheen ging, één per soort (start, boek, lezer, leesplan, …).
+// Bladeren in de lezer telt niet als nieuwe pagina: terug brengt je naar waar je de lezer opende.
+// Kom je terug op een soort die al in het lijstje staat, dan valt alles daarna weg.
+const paginaPad = [];
+const soortVan = (h) => (h.split('/')[1] || 'start');
+function onthoudPagina(h) {
+  const soort = soortVan(h);
+  const i = paginaPad.findIndex((p) => p.soort === soort);
+  if (i >= 0) paginaPad.splice(i);
+  paginaPad.push({ soort, h });
+}
+// Waar de terugknop heen gaat: de vorige pagina, of anders de gewone plek.
+function vorigePagina(anders = '#/') {
+  return paginaPad.length > 1 ? paginaPad[paginaPad.length - 2].h : anders;
+}
+
 async function route() {
   const h = location.hash;
   // De uitleg verschijnt één keer, zodra er een vertaling is (ook voor wie de app al gebruikte).
@@ -1509,6 +1526,7 @@ async function route() {
     return;
   }
   if (h !== '#/uitleg') bewaar('laatstePagina', h || '#/');
+  onthoudPagina(h || '#/');
   const lezen = h.match(/^#\/lees\/([0-9A-Z]{3})\/(\d+)$/);
   const boek = h.match(/^#\/boek\/([0-9A-Z]{3})$/);
   document.body.classList.toggle('lezen', Boolean(lezen));
