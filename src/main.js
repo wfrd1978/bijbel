@@ -1583,11 +1583,17 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 // Kom je terug op een soort die al in het lijstje staat, dan valt alles daarna weg.
 const paginaPad = [];
 const soortVan = (h) => (h.split('/')[1] || 'start');
+// Geeft terug waar je op die pagina stond als je er terugkomt (anders null: nieuwe pagina, bovenaan beginnen).
 function onthoudPagina(h) {
   const soort = soortVan(h);
+  // De pagina die je verlaat: onthoud hoe ver je naar beneden was.
+  const nu = paginaPad.at(-1);
+  if (nu && nu.soort !== soort) nu.y = window.scrollY;
   const i = paginaPad.findIndex((p) => p.soort === soort);
+  const terug = i >= 0 && i < paginaPad.length - 1 ? paginaPad[i] : null;
   if (i >= 0) paginaPad.splice(i);
-  paginaPad.push({ soort, h });
+  paginaPad.push({ soort, h, y: terug?.h === h ? terug.y : undefined });
+  return terug?.h === h && terug.y != null ? terug.y : null;
 }
 // Waar de terugknop heen gaat: de vorige pagina, of anders de gewone plek.
 function vorigePagina(anders = '#/') {
@@ -1603,7 +1609,7 @@ async function route() {
     return;
   }
   if (h !== '#/uitleg') bewaar('laatstePagina', h || '#/');
-  onthoudPagina(h || '#/');
+  const terugY = onthoudPagina(h || '#/');
   const lezen = h.match(/^#\/lees\/([0-9A-Z]{3})\/(\d+)$/);
   const boek = h.match(/^#\/boek\/([0-9A-Z]{3})$/);
   document.body.classList.toggle('lezen', Boolean(lezen));
@@ -1619,10 +1625,16 @@ async function route() {
       await toonLeesplan();
     }
     else await toonStart();
+    // Buiten de lezer: terug op een pagina = weer op de plek waar je was; een nieuwe pagina begint bovenaan.
+    if (!lezen) {
+      if (terugY == null) window.scrollTo(0, 0);
+      else requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, terugY)));
+    }
   } catch (fout) {
     app.innerHTML = `<div class="welkom"><h1>Er ging iets mis</h1><p class="zacht">${veilig(fout?.message || fout)}</p><p><a href="#/">Opnieuw</a></p></div>`;
   }
 }
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 startOpmaak();
 // Opstarten: kort het logo, het woord Bijbel en een gouden lijn (ongeveer anderhalve seconde, tik om over te slaan).
 (function opstart() {
