@@ -35,7 +35,7 @@ const uitleg = (v) => VERTALING_UITLEG[v.kort] ?? `${v.hoofdstukken} hoofdstukke
 const PIJL_TERUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
 const PIJL_OM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 const TANDWIEL =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.9L4.2 8.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 const POTLOOD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
@@ -183,7 +183,7 @@ async function toonStart(kies = {}) {
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts"><a class="plan-knop" href="#/leesplan">Leesplan</a>${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts"><a class="plan-knop" href="#/leesplan">Leesplan</a>${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
     ${
       plek && aantallen[plek.code]
@@ -644,7 +644,7 @@ async function toonVertalingen() {
   app.innerHTML = `
     <header class="kop">
       <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
-      <h1>Vertalingen</h1>
+      <h1>Instellingen</h1>
     </header>
     <section class="blok">
       ${
