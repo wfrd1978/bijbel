@@ -7,15 +7,14 @@ import { versenVan, versRijen } from './naast.js';
 import { opmaakHtml, startOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
-import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
+import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
 import { haalRooster, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
-// Het leesplan 'De Bijbel in twee jaar' staat uit (op verzoek, 13 dec). De code en de voortgang
-// blijven bewaard; zet dit op true om het terug te halen. Zie 'Leesplan (uitgezet)' in SPEC.md.
-const LEESPLAN = false;
+// Het leesplan 'De Bijbel in twee jaar' volg je als je het aanzet in Instellingen ('bijbel:leesplanAan').
+const leesplanAan = () => lees('leesplanAan', false) === true;
 // De backup (stap 5) is gebouwd maar staat nog uit tot de eigenaar hem wil; zet op true om hem te tonen.
 const BACKUP = false;
 const app = document.getElementById('app');
@@ -25,6 +24,7 @@ const app = document.getElementById('app');
 const UA = navigator.userAgent;
 const APPARAAT = /iPhone|iPod/.test(UA) ? 'iPhone' : /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'iPad' : '';
 const DEZE = APPARAAT ? `deze ${APPARAAT}` : 'dit apparaat';
+const WEERGAVEN = [['avond', "'s Avonds donker"], ['ipad', APPARAAT ? `Zoals de ${APPARAAT}` : 'Zoals het apparaat'], ['licht', 'Licht'], ['donker', 'Donker']];
 
 // Draait de app vanaf het beginscherm (en niet in Safari)?
 function opBeginscherm() {
@@ -194,13 +194,20 @@ async function toonStart(kies = {}) {
     const wanneer = sortering === 'laatst' && gelezenOp[c] ? wanneerGelezen(gelezenOp[c]) : '';
     return `<a class="boek-tegel${plek?.code === c ? ' hier' : ''}" href="#/boek/${c}" data-code="${c}"><span>${veilig(naam)}</span><small>${wanneer ? veilig(wanneer) : aantallen[c]}</small></a>`;
   };
+  // In Bijbelvolgorde een kopje boven elk deel (De wet, Geschiedenis, …).
+  const deelNaam = Object.fromEntries(DELEN);
+  const tegelsHtml = (lijst) =>
+    sorteer(lijst)
+      .map((b) => (sortering === 'bijbel' && deelNaam[b[0]] ? `<h3 class="deel-kop">${veilig(deelNaam[b[0]])}</h3>` : '') + tegel(b))
+      .join('');
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button>${LEESPLAN ? '<a class="plan-knop" href="#/leesplan">Leesplan</a>' : ''}${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button><a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
     <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
     <div id="sprong"></div>
+    ${await planKaart(info)}
     ${
       plek && aantallen[plek.code]
         ? `<a class="verder" href="#/lees/${plek.code}/${plek.hoofdstuk}"><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
@@ -215,14 +222,11 @@ async function toonStart(kies = {}) {
       <button data-sorteer="alfabet" aria-pressed="${sortering === 'alfabet'}">A–Z</button>
       <button data-sorteer="laatst" aria-pressed="${sortering === 'laatst'}">Laatst gelezen</button>
     </nav>
-    <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${sorteer(boeken.slice(0, nt)).map(tegel).join('')}</div>
-    <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${sorteer(boeken.slice(nt)).map(tegel).join('')}</div>
+    <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(0, nt))}</div>
+    <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(nt))}</div>
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
-  app.querySelector('.vertaling-knop').addEventListener('click', async () => {
-    if (!(await kiesVertalingVenster())) return;
-    toonStart();
-  });
+  koppelPlanKaart();
 
   app.querySelectorAll('[data-sorteer]').forEach((k) =>
     k.addEventListener('click', () => {
@@ -256,6 +260,7 @@ async function toonStart(kies = {}) {
     const verder = app.querySelector(':scope > .verder');
     if (verder) verder.hidden = zoekt;
     app.querySelectorAll('.boek-tegel').forEach((t) => (t.hidden = zoekt && !gevonden.includes(t.dataset.code)));
+    app.querySelectorAll('.deel-kop').forEach((k) => (k.hidden = zoekt));
     app.querySelectorAll('.tegels').forEach((d) => {
       d.hidden = zoekt ? !d.querySelector('.boek-tegel:not([hidden])') : d.dataset.deel !== testament;
     });
@@ -302,17 +307,13 @@ async function toonBoek(code) {
     <header class="kop">
       <a class="rond-knop" href="#/" aria-label="Terug naar alle boeken">${PIJL_TERUG}</a>
       <h1>${veilig(boekNaam(code))}</h1>
-      <div class="kop-rechts">${await vertalingKnop(info)}</div>
+
     </header>
     <p class="zacht ondertitel">${aantallen[code]} ${aantallen[code] === 1 ? 'hoofdstuk' : 'hoofdstukken'}</p>
     <div class="hoofdstukken">${Array.from(
       { length: aantallen[code] },
       (_, n) => `<a href="#/lees/${code}/${n + 1}"${plek?.code === code && plek.hoofdstuk === n + 1 ? ' class="hier"' : ''}>${n + 1}</a>`
     ).join('')}</div>`;
-  app.querySelector('.vertaling-knop').addEventListener('click', async () => {
-    if (!(await kiesVertalingVenster())) return;
-    toonBoek(code);
-  });
   window.scrollTo(0, 0);
 }
 
@@ -448,9 +449,16 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       <a class="rond-knop huis-knop" href="#/" aria-label="Naar het begin: Oude en Nieuwe Testament">${HUIS}</a>
       <h1 class="lezer-titel">${veilig(boekNaam(code))} ${nr}</h1>
       <div class="kop-rechts">
-        <button class="rond-knop letter-knop" data-letter="-1" aria-label="Kleinere letters"><small>A</small></button>
-        <button class="rond-knop letter-knop" data-letter="1" aria-label="Grotere letters">A</button>
+        <button class="rond-knop aa-knop" aria-label="Letter en weergave" aria-expanded="false"><small>A</small>A</button>
         ${await vertalingKnop(info)}
+      </div>
+      <div class="aa-vak" hidden>
+        <div class="aa-rij">
+          <button class="aa-letter" data-letter="-1" aria-label="Kleinere letters"><small>A</small></button>
+          <span class="aa-maat">${letterGrootte()}</span>
+          <button class="aa-letter" data-letter="1" aria-label="Grotere letters">A</button>
+        </div>
+        <div class="keuzes aa-weergave" role="group" aria-label="Licht of donker">${WEERGAVEN.map(([id, naam]) => `<button data-weergave="${id}" aria-pressed="${lees('weergave', 'avond') === id}">${naam}</button>`).join('')}</div>
       </div>
     </header>
     <div class="lees-raster${naast ? ' met-naast' : ''}">
@@ -529,6 +537,21 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       const n = Math.min(LETTER.max, Math.max(LETTER.min, letterGrootte() + 2 * Number(k.dataset.letter)));
       bewaar('letter', n);
       document.documentElement.style.setProperty('--letter', `${n}px`);
+      app.querySelector('.aa-maat').textContent = n;
+    })
+  );
+  // Aa: een klein vak met lettergrootte en licht/donker; tik ernaast om te sluiten.
+  const aa = app.querySelector('.aa-knop');
+  const aaVak = app.querySelector('.aa-vak');
+  aa.addEventListener('click', () => {
+    aaVak.hidden = !aaVak.hidden;
+    aa.setAttribute('aria-expanded', String(!aaVak.hidden));
+  });
+  aaVak.querySelectorAll('[data-weergave]').forEach((k) =>
+    k.addEventListener('click', () => {
+      bewaar('weergave', k.dataset.weergave);
+      window.bijbelThema?.toepassen();
+      aaVak.querySelectorAll('[data-weergave]').forEach((x) => x.setAttribute('aria-pressed', String(x === k)));
     })
   );
   app.querySelector('.vertaling-knop').addEventListener('click', async () => {
@@ -682,6 +705,7 @@ async function toonVertalingen() {
       <h1>Instellingen</h1>
     </header>
     <section class="blok">
+      <h2>Vertalingen</h2>
       ${
         alle.length
           ? alle
@@ -703,9 +727,16 @@ async function toonVertalingen() {
       <p class="zacht klein">Kies het epub-bestand van een Bijbel. De tekst blijft op ${DEZE}: niet online en niet in een backup.</p>
     </section>
     <section class="blok">
+      <h2>Leesplan</h2>
+      <label class="schakel-rij">
+        <span><strong>De Bijbel in twee jaar volgen</strong><small>Elke dag een gedeelte uit het Oude en het Nieuwe Testament, met een kaart op de startpagina.</small></span>
+        <input type="checkbox" class="schakel" id="plan-aan"${leesplanAan() ? ' checked' : ''} />
+      </label>
+    </section>
+    <section class="blok">
       <h2>Weergave</h2>
       <div class="keuzes" role="group" aria-label="Licht of donker">
-        ${[['avond', "'s Avonds donker"], ['ipad', APPARAAT ? `Zoals de ${APPARAAT}` : 'Zoals het apparaat'], ['licht', 'Licht'], ['donker', 'Donker']]
+        ${WEERGAVEN
           .map(([id, naam]) => `<button data-weergave="${id}" aria-pressed="${weergave === id}">${naam}</button>`)
           .join('')}
       </div>
@@ -725,6 +756,10 @@ async function toonVertalingen() {
     }
     <p class="versie">Versie ${__VERSIE__}</p>`;
   if (BACKUP) koppelBackup();
+  app.querySelector('#plan-aan').addEventListener('change', (ev) => {
+    bewaar('leesplanAan', ev.currentTarget.checked);
+    melding(ev.currentTarget.checked ? 'Het leesplan staat op de startpagina.' : 'Het leesplan staat uit. Je voortgang blijft bewaard.');
+  });
   app.querySelectorAll('.vertaling-kies').forEach((k) =>
     k.addEventListener('click', () => {
       kiesVertaling(k.dataset.id);
@@ -828,7 +863,7 @@ const gedeelteA = (gedeelte, telling, inhoud, klas = '') => {
 
 // In de lezer: hoort dit hoofdstuk bij de dag van nu (of de volgende)?
 async function planInLezer(code, nr, telling) {
-  if (!LEESPLAN) return null;
+  if (!leesplanAan()) return null;
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
   if (!rooster) return null;
   const nu = huidigeDag(rooster, v);
@@ -850,7 +885,11 @@ function planEindHtml({ e, p, v }, telling) {
     <button class="knop" data-plan-af>${ander ? `Gelezen, verder met ${veilig(e[ander])}` : `Voltooi dag ${e.d}`}</button></section>`;
 }
 
-// Pagina Leesplan: alle dagen per dertig, afvinken, en 'Ik ben bij dag …'.
+// Pagina Leesplan (vormgeving uit Uitgelezen): cijfers, de twee jaar in 24 maanden, en per maand de dagen
+// met een rondje om af te vinken. 'Ik ben bij dag …' staat onderaan.
+const MAANDEN = 24;
+const maandVan = (d) => Math.min(MAANDEN - 1, Math.floor(((d - 1) * MAANDEN) / DAGEN));
+const maandGrenzen = (m) => ({ van: Math.floor((m * DAGEN) / MAANDEN) + 1, tot: Math.floor(((m + 1) * DAGEN) / MAANDEN) });
 async function toonLeesplan() {
   const info = await bijbelInfo();
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
@@ -861,21 +900,30 @@ async function toonLeesplan() {
   const t = info?.telling;
   const nu = huidigeDag(rooster, v);
   const klaar = telKlaar(rooster, v);
-  const blokken = Math.ceil(DAGEN / 30);
-  // Bij binnenkomen: het blok met de laatst afgevinkte dag, en daar naartoe scrollen.
-  const laatsteAf = rooster.reduce((m, e) => (dagKlaar(v, e) ? e.d : m), 0);
+  const procent = Math.round((klaar / DAGEN) * 1000) / 10;
   const binnen = toonLeesplan.blok == null;
-  const blok = Math.min(blokken - 1, Math.max(0, toonLeesplan.blok ?? Math.floor((Math.max(1, laatsteAf) - 1) / 30)));
-  toonLeesplan.blok = blok;
-  const van = blok * 30 + 1;
-  const tot = Math.min(DAGEN, van + 29);
+  const maand = Math.min(MAANDEN - 1, Math.max(0, toonLeesplan.blok ?? maandVan(nu.dag)));
+  toonLeesplan.blok = maand;
+  const { van, tot } = maandGrenzen(maand);
+  let raster = '';
+  for (let m = 0; m < MAANDEN; m++) {
+    if (m % 12 === 0) raster += `${m ? '</div>' : ''}<span class="lp-jaar">Jaar ${m / 12 + 1}</span><div class="lp-raster">`;
+    const g = maandGrenzen(m);
+    const dagen = rooster.slice(g.van - 1, g.tot);
+    const af = dagen.filter((e) => dagKlaar(v, e)).length;
+    raster += `<button class="lp-blok${m === maand ? ' gekozen' : ''}${m === maandVan(nu.dag) ? ' nu' : ''}${af === dagen.length ? ' vol' : ''}" data-maand="${m}" aria-label="Maand ${m + 1}, dag ${g.van} tot ${g.tot}"><span>${m + 1}</span><i style="height:${Math.round((af / dagen.length) * 100)}%"></i></button>`;
+  }
+  raster += '</div>';
   const rij = (e) => {
     const af = dagKlaar(v, e);
-    return `<div class="plan-rij${af ? ' af' : ''}${e.d === nu.dag ? ' nu' : ''}">
-      <button class="plan-rond" data-dag="${e.d}" aria-pressed="${af}" aria-label="Dag ${e.d} ${af ? 'gelezen' : 'nog niet gelezen'}">${af ? '✓' : ''}</button>
-      <div><strong>Dag ${e.d}</strong><span>${delenVan(e)
-        .map((k) => gedeelteA(e[k], t, `${veilig(e[k])}${deelGelezen(v, e.d, k) && !af ? ' ✓' : ''}`))
-        .join(' · ')}</span></div>
+    const half = !af && delenVan(e).some((k) => deelGelezen(v, e.d, k));
+    const isNu = e.d === nu.dag;
+    return `<div class="lp-dag${af ? ' klaar' : half ? ' half' : ''}${isNu ? ' vandaag' : ''}" id="lp-${e.d}">
+      <button class="lp-vink" data-dag="${e.d}" aria-pressed="${af}" aria-label="Dag ${e.d} ${af ? 'gelezen' : 'nog niet gelezen'}">${af ? '✓' : half ? '½' : ''}</button>
+      <div class="lp-open">
+        <span class="lp-datum">Dag ${e.d}${isNu ? (nu.klaar ? ' · vandaag gelezen' : ' · nu aan de beurt') : ''}</span>
+        <span class="lp-delen">${delenVan(e).map((k) => gedeelteA(e[k], t, veilig(e[k]))).join(' · ')}</span>
+      </div>
     </div>`;
   };
   app.innerHTML = `
@@ -883,30 +931,34 @@ async function toonLeesplan() {
       <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Leesplan</h1>
     </header>
-    <section class="plan-overzicht">
-      <p class="zacht">De Bijbel in twee jaar · elke dag een gedeelte uit het Oude en het Nieuwe Testament.</p>
-      <p class="plan-cijfer"><strong>${klaar}</strong> van ${DAGEN} dagen gelezen</p>
-      <div class="plan-balk"><i style="width:${((klaar / DAGEN) * 100).toFixed(1)}%"></i></div>
-      <form class="plan-zet"><label for="plan-dag">Ik ben bij dag</label><input id="plan-dag" type="number" inputmode="numeric" min="1" max="${DAGEN}" value="${nu.klaar && nu.volgende ? nu.volgende : nu.dag}" /><button class="knop">Zet</button></form>
-    </section>
-    <nav class="plan-blader">
-      <button class="rond-knop" data-blok="-1" ${blok === 0 ? 'disabled' : ''} aria-label="Vorige dertig dagen">‹</button>
-      <strong>Dag ${van}–${tot}</strong>
-      <button class="rond-knop" data-blok="1" ${blok === blokken - 1 ? 'disabled' : ''} aria-label="Volgende dertig dagen">›</button>
-    </nav>
-    <div class="plan-lijst">${rooster.slice(van - 1, tot).map(rij).join('')}</div>`;
-  if (binnen && laatsteAf) {
-    const doel = app.querySelector(`.plan-rond[data-dag="${laatsteAf}"]`)?.closest('.plan-rij');
-    doel?.classList.add('laatst');
-    requestAnimationFrame(() => doel?.scrollIntoView({ block: 'center' }));
-  }
-  app.querySelectorAll('[data-blok]').forEach((k) =>
-    k.addEventListener('click', () => {
-      toonLeesplan.blok = blok + Number(k.dataset.blok);
-      toonLeesplan();
-    })
-  );
-  app.querySelectorAll('.plan-rond').forEach((k) =>
+    <section class="lp-pagina">
+      <p class="zacht lp-intro">De Bijbel in twee jaar: ${DAGEN} dagen, elke dag een gedeelte uit het Oude en het Nieuwe Testament. Je leest in je eigen tempo; mis je een dag, dan ga je gewoon verder waar je was.</p>
+      <div class="lp-tegels">
+        <div class="lp-tegel donker"><strong>${klaar}</strong><span>van ${DAGEN} gelezen</span></div>
+        <div class="lp-tegel goud"><strong>${procent.toLocaleString('nl-NL')}<small>%</small></strong><span>van de Bijbel</span></div>
+        <div class="lp-tegel"><strong>${DAGEN - klaar}</strong><span>dagen te gaan</span></div>
+      </div>
+      <h3 class="lp-kopje">Per maand</h3>
+      ${raster}
+      <div class="lp-blokkop">
+        <button class="lp-pijl" data-stap="-1" aria-label="Vorige maand"${maand === 0 ? ' disabled' : ''}>‹</button>
+        <h3>Maand ${maand + 1}<small>Dag ${van} – ${tot}</small></h3>
+        <button class="lp-pijl" data-stap="1" aria-label="Volgende maand"${maand === MAANDEN - 1 ? ' disabled' : ''}>›</button>
+      </div>
+      ${maand !== maandVan(nu.dag) ? `<button class="link-knop lp-naar-nu">Terug naar dag ${nu.dag}</button>` : ''}
+      <div class="lp-lijst">${rooster.slice(van - 1, tot).map(rij).join('')}</div>
+      <form class="plan-zet"><label for="plan-dag">Ik ben bij dag</label><input id="plan-dag" type="number" inputmode="numeric" min="1" max="${DAGEN}" value="${nu.klaar && nu.volgende ? nu.volgende : nu.dag}" /><button class="knop omlijnd">Zet</button></form>
+      <p class="zacht klein">Begin je midden in het plan, of las je eerder al? Vul de dag in waar je nu bent: de dagen ervoor tellen dan als gelezen.</p>
+    </section>`;
+  const kies = (m) => {
+    toonLeesplan.blok = Math.max(0, Math.min(MAANDEN - 1, m));
+    toonLeesplan().then(() => app.querySelector('.lp-blokkop')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  };
+  app.querySelectorAll('[data-maand]').forEach((k) => k.addEventListener('click', () => kies(Number(k.dataset.maand))));
+  app.querySelectorAll('[data-stap]').forEach((k) => k.addEventListener('click', () => kies(maand + Number(k.dataset.stap))));
+  app.querySelector('.lp-naar-nu')?.addEventListener('click', () => kies(maandVan(nu.dag)));
+  if (binnen && nu.dag - van > 3) requestAnimationFrame(() => document.getElementById(`lp-${nu.dag}`)?.scrollIntoView({ block: 'center' }));
+  app.querySelectorAll('.lp-vink').forEach((k) =>
     k.addEventListener('click', async () => {
       const e = rooster[Number(k.dataset.dag) - 1];
       await markeer(e.d, delenVan(e), !dagKlaar(await planVoortgang(), e));
@@ -921,11 +973,91 @@ async function toonLeesplan() {
     if (!Number.isInteger(n) || n < 1 || n > DAGEN) return melding(`Kies een dag van 1 tot ${DAGEN}.`);
     if (!confirm(n === 1 ? 'Alle dagen worden weer ongelezen. Doorgaan?' : `Dag 1 tot en met ${n - 1} worden gelezen, dag ${n} en verder nog niet. Doorgaan?`)) return;
     await zetDag(n);
-    toonLeesplan.blok = Math.floor((n - 1) / 30);
+    toonLeesplan.blok = maandVan(n);
     melding(`Je bent bij dag ${n}.`);
     toonLeesplan();
   });
 }
+
+// Kaart op de startpagina (zoals in Uitgelezen): kleur van het moment van de dag, ring met je voortgang,
+// de twee gedeelten van vandaag, en afvinken als je ergens anders hebt gelezen.
+function dagdeel(uur = new Date().getHours()) {
+  if (uur >= 5 && uur < 11) return 'ochtend';
+  if (uur >= 11 && uur < 17) return 'middag';
+  if (uur >= 17 && uur < 22) return 'avond';
+  return 'nacht';
+}
+const BOEK_ICOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5Z"/><path d="M12 6.5v13"/></svg>';
+async function planKaart(info) {
+  if (!leesplanAan()) return '';
+  const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
+  if (!rooster) return '';
+  const nu = huidigeDag(rooster, v);
+  const e = rooster[nu.dag - 1];
+  if (!e) return '';
+  const t = info?.telling;
+  const klaar = telKlaar(rooster, v);
+  const omtrek = 2 * Math.PI * 24;
+  const deel = Math.max(0.015, klaar / DAGEN);
+  const status = nu.klaar ? `Dag ${e.d} gelezen` : `Dag ${e.d} van ${DAGEN}`;
+  const gedeelte = (k) => {
+    const af = deelGelezen(v, e.d, k);
+    return gedeelteA(
+      e[k],
+      t,
+      `<span class="bk-rij"><span class="bk-soort">${LABEL[k]}</span><span class="bk-lees" aria-hidden="true">${af ? '✓' : '›'}</span></span>
+       <strong>${veilig(e[k]).replace(/(\d+:\s*\d+(?:-\d+)?)/g, '<span class="heel">$1</span>')}</strong>`,
+      `bk-gedeelte${af ? ' gelezen' : ''}`
+    );
+  };
+  return `
+    <section class="bijbel-kaart ${dagdeel()}${nu.klaar ? ' voltooid' : ''}" data-dag="${e.d}">
+      <span class="bk-watermerk">${BOEK_ICOON}</span>
+      <div class="bk-kop">
+        <div class="bk-ring" aria-hidden="true">
+          <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" class="bk-ring-spoor"/><circle cx="28" cy="28" r="24" class="bk-ring-vol" stroke-dasharray="${(deel * omtrek).toFixed(1)} ${omtrek.toFixed(1)}"/></svg>
+          <span>${nu.klaar ? '✓' : e.d}</span>
+        </div>
+        <div class="bk-koptekst">
+          <span class="bk-label">Bijbel in twee jaar</span>
+          <span class="bk-dag">${veilig(status)}</span>
+        </div>
+        <a class="bk-plan" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">Leesplan <span aria-hidden="true">›</span></a>
+      </div>
+      ${nu.klaar ? '' : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>`}
+      <div class="bk-voet">
+        ${
+          nu.klaar
+            ? nu.volgende
+              ? gedeelteA(rooster[nu.volgende - 1].ot || rooster[nu.volgende - 1].nt, t, `Morgen dag ${nu.volgende} <b aria-hidden="true">›</b>`, 'bk-alvast')
+              : '<span class="bk-gedaan">Je hebt de hele Bijbel gelezen!</span>'
+            : '<button class="bk-vink">✓ Gelezen</button>'
+        }
+        <span class="bk-teller">${klaar} van ${DAGEN} dagen</span>
+      </div>
+    </section>`;
+}
+function koppelPlanKaart() {
+  const kaart = app.querySelector('.bijbel-kaart');
+  kaart?.querySelector('.bk-vink')?.addEventListener('click', async () => {
+    const rooster = await haalRooster();
+    const e = rooster?.[Number(kaart.dataset.dag) - 1];
+    if (!e) return;
+    await markeer(e.d, delenVan(e));
+    melding(`Dag ${e.d} gelezen`);
+    toonStart();
+  });
+}
+
+// Het Aa-vak in de lezer sluit bij een tik ernaast of bij scrollen.
+function sluitAa(ev) {
+  const vak = app.querySelector('.aa-vak');
+  if (!vak || vak.hidden || ev?.target?.closest?.('.aa-vak, .aa-knop')) return;
+  vak.hidden = true;
+  app.querySelector('.aa-knop')?.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', sluitAa);
+window.addEventListener('scroll', () => sluitAa(), { passive: true });
 
 // --- Verder waar je was ---
 // Bij lezen: onthoud welk vers bovenaan staat (net onder de kop), zodat je na het openen
@@ -978,7 +1110,7 @@ async function route() {
     else if (boek) await toonBoek(boek[1]);
     else if (h === '#/vertalingen') await toonVertalingen();
     else if (h === '#/aantekeningen') await toonAantekeningen();
-    else if (h === '#/leesplan' && LEESPLAN) {
+    else if (h === '#/leesplan' && leesplanAan()) {
       toonLeesplan.blok = null;
       await toonLeesplan();
     }
