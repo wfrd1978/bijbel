@@ -9,7 +9,7 @@ import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
 import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
-import { maakBackup, leesBackup, zetBackupTerug, leesUitgelezen, zetUitgelezenTerug } from './backup.js';
+import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
@@ -905,10 +905,7 @@ async function toonVertalingen() {
         <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Zet backup terug<input type="file" class="terug-kies" data-soort="eigen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
       </div>
       <p class="zacht klein">${backupDatum()}</p>
-      <h3 class="blok-sub">Uit Uitgelezen</h3>
-      <p class="zacht klein">Haal je leesplan, statistieken en aantekeningen bij de Bijbel op uit een backup van Uitgelezen (het bestand dat je daar met 'Maak backup' bewaart). Wat hier al staat, blijft staan: gelezen dagen en aantekeningen komen erbij. In Uitgelezen verandert niets.</p>
-      <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Ophalen uit Uitgelezen<input type="file" class="terug-kies" data-soort="uitgelezen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
-      ${backupVandaag() ? '' : '<p class="klein waarschuw">Maak eerst een backup van deze app. Daarna kun je terugzetten en ophalen.</p>'}
+      ${backupVandaag() ? '' : '<p class="klein waarschuw">Maak eerst een backup van deze app. Daarna kun je terugzetten.</p>'}
     </section>`
         : ''
     }
@@ -1083,22 +1080,11 @@ function koppelBackup() {
       const datum = (iso) => (iso ? ` van ${new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '');
       try {
         const tekst = await bestand.text();
-        if (invoer.dataset.soort === 'uitgelezen') {
-          const u = leesUitgelezen(tekst);
-          const dagen = Object.values(u.leesplan).filter((d) => d.ot && d.nt).length;
-          const n = u.aantekeningen.length;
-          const inhoud = [dagen ? `${dagen} gelezen ${dagen === 1 ? 'dag' : 'dagen'} van het leesplan` : '', n ? `${n} ${n === 1 ? 'aantekening' : 'aantekeningen'} bij de Bijbel` : ''].filter(Boolean).join(' en ');
-          if (!confirm(`Ophalen uit de backup van Uitgelezen${datum(u.gemaakt)}? Daarin staan ${inhoud}.\n\nWat nu op ${DEZE} staat blijft staan: gelezen dagen en aantekeningen komen erbij; bij dezelfde aantekening blijft de nieuwste. Wat je hier hebt verwijderd, komt niet terug. In Uitgelezen verandert niets.`)) return;
-          const { erbij, aantErbij } = await zetUitgelezenTerug(u);
-          const delen = [erbij ? `${erbij} ${erbij === 1 ? 'dag' : 'dagen'} van het leesplan` : '', aantErbij ? `${aantErbij} ${aantErbij === 1 ? 'aantekening' : 'aantekeningen'}` : ''].filter(Boolean);
-          melding(delen.length ? `Erbij: ${delen.join(' en ')}.` : 'Er kwam niets bij: je had alles al.');
-        } else {
-          const b = leesBackup(tekst);
-          if (!confirm(`Backup${datum(b.gemaakt)} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\nWat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan en je statistieken komen erbij. Je voorkeuren worden die uit de backup.`)) return;
-          const { erbij, totaal } = await zetBackupTerug(b);
-          window.bijbelThema?.toepassen();
-          melding(`Teruggezet: ${erbij} aantekening${erbij === 1 ? '' : 'en'} erbij, nu ${totaal} in totaal.`);
-        }
+        const b = leesBackup(tekst);
+        if (!confirm(`Backup${datum(b.gemaakt)} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\nWat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan en je statistieken komen erbij. Je voorkeuren worden die uit de backup.`)) return;
+        const { erbij, totaal } = await zetBackupTerug(b);
+        window.bijbelThema?.toepassen();
+        melding(`Teruggezet: ${erbij} aantekening${erbij === 1 ? '' : 'en'} erbij, nu ${totaal} in totaal.`);
         toonVertalingen();
       } catch (fout) {
         melding(fout?.message || 'Dat lukte niet.');

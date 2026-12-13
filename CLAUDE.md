@@ -44,13 +44,13 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | 3c | ~~Verder waar je was: na het openen van de app dezelfde pagina en hetzelfde vers~~ — getest en goed (13 dec) |
 | 3d | ~~Volgorde van de boeken: Bijbel, A–Z of Laatst gelezen~~ — getest en goed (13 dec) |
 | 3e | ~~Leesplan De Bijbel in twee jaar: knop Leesplan bovenaan de startpagina (geen kaartje meer), afvinken in de lezer, pagina Leesplan die opent bij de laatst afgevinkte dag, met 'Ik ben bij dag N'~~ — getest en goed; nu aan/uit in Instellingen, opmaak als in Uitgelezen (ter test, 13 dec) |
-| 4 | ~~Aantekeningen uitwisselen met Uitgelezen~~ — geparkeerd op verzoek (13 dec): houd het simpel, alleen de backup. Wat er is (ophalen uit een backup van Uitgelezen) blijft werken; deel 2 (naar Uitgelezen) niet bouwen |
-| 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen; ook het leesplan ophalen uit een backup van Uitgelezen — aan (ter test, 13 dec) |
+| 4 | ~~Aantekeningen uitwisselen met Uitgelezen~~ — vervallen (13 dec): houd het simpel, alleen de backup. De knop 'Ophalen uit Uitgelezen' is uit de app gehaald; de code (`leesUitgelezen`, `zetUitgelezenTerug` in `src/backup.js`) blijft bewaard |
+| 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen; aan (13 dec); ophalen uit Uitgelezen is er weer uit |
 | 6 | Uitleg bij de eerste keer openen (rondleiding van een paar schermen): hoe de app werkt (lezen, bladeren, zoeken, aantekeningen, naast elkaar lezen, Aa, backup) en meteen kiezen: standaardvertaling, meedoen met het leesplan, licht/donker. Eén keer te zien (onthouden in `bijbel:uitlegGezien`), later terug te halen via Instellingen. Ook wie de app al gebruikt krijgt hem de volgende keer één keer te zien — gebouwd (ter test, 13 dec) |
 
 ## Backup (stap 5): stand en gedachten
 
-Gebouwd in `src/backup.js`, sinds 13 dec aan (`BACKUP = true`). Terugzetten en ophalen uit Uitgelezen kan pas na een backup van vandaag. Statistiek (`statistiek`) en leesmomenten (`leesmomenten`, `src/statistiek.js`) gaan mee en worden samengevoegd.
+Gebouwd in `src/backup.js`, sinds 13 dec aan (`BACKUP = true`). Terugzetten kan pas na een backup van vandaag. Statistiek (`statistiek`) en leesmomenten (`leesmomenten`, `src/statistiek.js`) gaan mee en worden samengevoegd.
 Keuzes: één JSON-bestand (`soort: 'bijbel-backup'`) via het deelmenu; terugzetten voegt altijd samen,
 nooit overschrijven (dezelfde regels als stap 4, zodat `voegAantekeningenSamen` daar hergebruikt kan
 worden). Alleen voorkeuren worden vervangen. De leesplanvoortgang gaat mee, ook als het leesplan uit
