@@ -326,3 +326,31 @@ export function versTekst(blokken, verzen) {
   }
   return uit.join(' ').replace(/\s+/g, ' ').trim();
 }
+
+// Een stukje tekst vanaf een vers (voor 'Verder lezen'): hele zinnen tot ongeveer max tekens.
+// Geeft { vers, tekst, meer } — vers is het eerste vers dat erin staat, meer: er volgt nog tekst.
+export function tekstVanaf(blokken, vanaf = 1, max = 220) {
+  if (!blokken) return null;
+  const start = Number(String(vanaf).split('-')[0]) || 1;
+  let nu = null;
+  let eerste = null;
+  let tekst = '';
+  const rijen = blokken.flatMap((b) => (b.k === 'p' ? [b.v] : b.k === 'q' ? b.r : []));
+  for (const rij of rijen) {
+    for (const [v, t] of rij) {
+      if (v != null) nu = v;
+      if (nu == null || !t || Number(String(nu).split('-')[0]) < start) continue;
+      eerste ??= nu;
+      tekst += ` ${t}`;
+    }
+    if (tekst.length > max * 1.6) break;
+  }
+  tekst = tekst.replace(/\s+/g, ' ').trim();
+  if (!tekst) return null;
+  if (tekst.length <= max) return { vers: eerste, tekst, meer: false };
+  // Liefst afbreken aan het eind van een zin; anders aan het eind van een woord.
+  const deel = tekst.slice(0, Math.round(max * 1.25));
+  const zin = [...deel.matchAll(/[.!?;:][’'"”]?(?=\s)/g)].map((m) => m.index + m[0].length).filter((i) => i >= max * 0.45).at(-1);
+  if (zin) return { vers: eerste, tekst: deel.slice(0, zin), meer: true };
+  return { vers: eerste, tekst: `${tekst.slice(0, max).replace(/\s+\S*$/, '')}…`, meer: true };
+}
