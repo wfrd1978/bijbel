@@ -405,6 +405,8 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const naar = (x) => (x ? `#/lees/${x.code}/${x.hoofdstuk}` : '');
   const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
+  // Het leesplanvak staat onder de tekst, in dezelfde kolom.
+  const tekstMetPlan = planHtml ? tekstHtml.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstHtml;
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
     <header class="kop lezer-kop">
@@ -417,7 +419,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       </div>
     </header>
     <div class="lees-raster${naast ? ' met-naast' : ''}">
-      ${tekstHtml}
+      ${tekstMetPlan}
       <aside class="notities" aria-label="Aantekeningen bij dit hoofdstuk">
         <div class="notities-kop"><h2>Aantekeningen</h2><button class="link-knop" data-nieuw>+ Bij dit hoofdstuk</button></div>
         ${
@@ -427,7 +429,6 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
         }
       </aside>
     </div>
-    ${planHtml}
     <nav class="blader" aria-label="Bladeren">
       ${vorige ? `<a class="blader-vorig" href="${naar(vorige)}"><span>Vorig</span><strong>${veilig(vorige.boek)} ${vorige.hoofdstuk}</strong></a>` : '<span></span>'}
       ${volgende ? `<a class="blader-volgend" href="${naar(volgende)}"><span>Volgend</span><strong>${veilig(volgende.boek)} ${volgende.hoofdstuk}</strong></a>` : '<span></span>'}

@@ -343,7 +343,7 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 /* --- Leesplan --- */
 .plan-balk { height: 6px; border-radius: 3px; margin: 12px 0 14px; overflow: hidden; }
 .plan-balk i { display: block; height: 100%; background: var(--goud); border-radius: 3px; min-width: 3px; }
-.plan-eind { max-width: 720px !important; margin: 8px auto 18px; padding: 18px 20px !important; border-radius: 16px; border: 2px solid var(--goud); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.plan-eind { font-family: -apple-system, system-ui, sans-serif; font-size: 16px; line-height: 1.4; margin: 32px 0 8px; padding: 18px 20px; border-radius: 16px; border: 2px solid var(--goud); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .plan-eind small { color: var(--zacht); font-size: 14px; font-weight: 600; }
 .plan-eind p { margin: 0; font-weight: 600; }
 .plan-eind .knop { text-decoration: none; }
@@ -369,3 +369,6 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 
 .plan-knop { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
 .plan-rij.laatst { background: color-mix(in srgb, var(--goud) 14%, transparent); border-radius: 12px; padding-left: 10px; padding-right: 10px; margin: 0 -10px; }
+
+/* Groene balken (Verder lezen, Oude/Nieuwe Testament) met dezelfde marge als de rest */
+.verder, .schakelaar { margin-left: max(24px, calc((100% - 872px) / 2)) !important; margin-right: max(24px, calc((100% - 872px) / 2)) !important; }
