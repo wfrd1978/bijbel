@@ -730,6 +730,42 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
 }
 
 // --- Overzicht van alle aantekeningen ---
+// Groep in de volgorde Datum: Vandaag, Gisteren, Deze week, Eerder deze maand, daarna per maand.
+function datumGroep(iso, nu = new Date()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Zonder datum';
+  const dag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const verschil = Math.round((dag(nu) - dag(d)) / 86400000);
+  if (verschil <= 0) return 'Vandaag';
+  if (verschil === 1) return 'Gisteren';
+  if (verschil < 7) return 'Deze week';
+  if (d.getFullYear() === nu.getFullYear() && d.getMonth() === nu.getMonth()) return 'Eerder deze maand';
+  return d.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+}
+
+// Eén aantekening in het overzicht: een smalle regel (plaats, datum, begin van de tekst).
+// Tik erop en hij klapt open met het vers, de hele tekst en de knoppen.
+function aantRij(a, vers) {
+  const voorbeeld = zonderOpmaak(a.tekst).replace(/\s+/g, ' ').trim();
+  return `
+    <article class="notitie-kaart aant-rij" data-id="${veilig(a.id)}">
+      <button class="ar-kop" aria-expanded="false">
+        <span class="ar-boven"><span class="ar-plek">${veilig(plekVan(a))}</span><span class="ar-datum">${veilig(datumKort(laatst(a)))}</span></span>
+        <span class="ar-voorbeeld">${veilig(voorbeeld) || '<i>Leeg</i>'}</span>
+      </button>
+      <div class="ar-meer" hidden>
+        ${vers ? `<p class="nk-vers">${veilig(vers)}</p>` : ''}
+        <div class="nk-tekst">${opmaakHtml(a.tekst)}</div>
+        <div class="nk-knoppen">
+          <a class="ar-lees" href="#/lees/${a.code}/${a.hoofdstuk}">Lees ${veilig(boekNaam(a.code))} ${a.hoofdstuk} ›</a>
+          <button class="rond-knop klein-rond" data-deel="${veilig(a.id)}" aria-label="Deel">${DEEL}</button>
+          <button class="rond-knop klein-rond" data-wijzig="${veilig(a.id)}" aria-label="Wijzig">${POTLOOD}</button>
+          <button class="rond-knop klein-rond" data-verwijder="${veilig(a.id)}" aria-label="Verwijder">${PRULLENBAK}</button>
+        </div>
+      </div>
+    </article>`;
+}
+
 async function toonAantekeningen() {
   const info = await bijbelInfo();
   const alle = await aantekeningen();
@@ -743,10 +779,10 @@ async function toonAantekeningen() {
     ${
       alle.length
         ? `<div class="zoekvak"><input type="search" id="aant-zoek" placeholder="Zoek in je aantekeningen" autocomplete="off" /></div>
-           <div class="keuzes volgorde" role="group" aria-label="Volgorde">
-             <button data-volgorde="bijbel" aria-pressed="${volgorde === 'bijbel'}">Bijbel</button>
-             <button data-volgorde="nieuwste" aria-pressed="${volgorde === 'nieuwste'}">Nieuwste</button>
-           </div>
+           <nav class="schakelaar aant-schakelaar" aria-label="Groeperen">
+             <button data-volgorde="bijbel" aria-pressed="${volgorde === 'bijbel'}">Per Bijbelboek</button>
+             <button data-volgorde="nieuwste" aria-pressed="${volgorde === 'nieuwste'}">Op datum</button>
+           </nav>
            <div class="aant-lijst"></div>
            <p class="zacht leeg" hidden>Niets gevonden.</p>`
         : '<p class="zacht">Nog geen aantekeningen. Tik in de lezer op een vers om er een te schrijven.</p>'
@@ -760,15 +796,32 @@ async function toonAantekeningen() {
   }
   const versVan = (a) => (a.vers ? versTekst(hoofdstukken.get(`${a.code}.${a.hoofdstuk}`), a.vers) : '');
   const lijst = volgorde === 'nieuwste' ? nieuwsteEerst(alle) : sorteerAantekeningen(alle);
+  // In groepen: per Bijbelboek of per periode. Bij veel aantekeningen staan de boeken ingeklapt.
+  const groepen = [];
+  for (const a of lijst) {
+    const naam = volgorde === 'bijbel' ? boekNaam(a.code) : datumGroep(laatst(a));
+    if (groepen.at(-1)?.naam !== naam) groepen.push({ naam, items: [] });
+    groepen.at(-1).items.push(a);
+  }
+  const dicht = volgorde === 'bijbel' && alle.length > 12 && groepen.length > 1;
   const vak = app.querySelector('.aant-lijst');
-  let vorigBoek = '';
-  vak.innerHTML = lijst
-    .map((a) => {
-      const kop = volgorde === 'bijbel' && a.code !== vorigBoek ? `<h2 class="aant-boek" data-boek="${a.code}">${veilig(boekNaam(a.code))}</h2>` : '';
-      vorigBoek = a.code;
-      return kop + notitieKaart(a, { plek: plekVan(a), vers: versVan(a), link: true });
-    })
+  vak.innerHTML = groepen
+    .map(
+      (g) => `
+    <details class="aant-groep"${dicht ? '' : ' open'}>
+      <summary><span>${veilig(g.naam)}</span><small>${g.items.length}</small></summary>
+      <div class="ag-rijen">${g.items.map((a) => aantRij(a, versVan(a))).join('')}</div>
+    </details>`
+    )
     .join('');
+  vak.querySelectorAll('.ar-kop').forEach((k) =>
+    k.addEventListener('click', () => {
+      const open = k.getAttribute('aria-expanded') !== 'true';
+      k.setAttribute('aria-expanded', String(open));
+      k.nextElementSibling.hidden = !open;
+      k.closest('.aant-rij').classList.toggle('open', open);
+    })
+  );
   koppelKaarten(vak, alle, info, toonAantekeningen);
   app.querySelectorAll('[data-volgorde]').forEach((k) =>
     k.addEventListener('click', () => {
@@ -780,12 +833,18 @@ async function toonAantekeningen() {
   veld.addEventListener('input', () => {
     const w = kaal(veld.value.trim());
     let n = 0;
-    vak.querySelectorAll('.notitie-kaart').forEach((k) => {
-      const raak = !w || kaal(k.textContent).includes(w);
-      k.hidden = !raak;
-      if (raak) n++;
+    vak.querySelectorAll('.aant-groep').forEach((g) => {
+      let inGroep = 0;
+      g.querySelectorAll('.aant-rij').forEach((k) => {
+        const raak = !w || kaal(k.textContent).includes(w);
+        k.hidden = !raak;
+        if (raak) inGroep++;
+      });
+      g.hidden = inGroep === 0;
+      if (w) g.open = true;
+      else g.open = !dicht;
+      n += inGroep;
     });
-    vak.querySelectorAll('.aant-boek').forEach((h) => (h.hidden = Boolean(w)));
     app.querySelector('.leeg').hidden = n > 0;
   });
 }

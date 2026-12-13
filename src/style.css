@@ -799,3 +799,34 @@ main > .tegels { animation-delay: 0.22s; }
 :root[data-thema="donker"] .schakelaar button[aria-pressed="true"] { background: #2a302d; color: var(--tekst); }
 @media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .schakelaar button[aria-pressed="true"] { background: #2a302d; color: var(--tekst); } }
 .kb-maak { white-space: nowrap; }
+
+/* Aantekeningen-overzicht: groepen per boek of periode, per aantekening één smalle regel */
+.aant-schakelaar { margin-bottom: 14px; }
+.aant-groep { margin: 0 0 4px; border-bottom: 1px solid var(--lijn); }
+.aant-groep[open] { padding-bottom: 12px; }
+.aant-groep > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; font-size: 18px; font-weight: 800; }
+.aant-groep > summary::-webkit-details-marker { display: none; }
+.aant-groep > summary small { font-size: 13px; font-weight: 700; color: var(--goud); background: color-mix(in srgb, var(--goud) 14%, transparent); border-radius: 999px; padding: 2px 9px; }
+.aant-groep > summary::after { content: '›'; margin-left: auto; color: var(--zacht); font-size: 22px; font-weight: 400; transition: transform 0.2s; }
+.aant-groep[open] > summary::after { transform: rotate(90deg); }
+.ag-rijen { background: var(--papier); border: 1px solid var(--papier-rand); border-radius: 16px; overflow: hidden; }
+.aant-lijst .aant-rij { margin: 0; border: 0; border-radius: 0; padding: 0; background: none; border-top: 1px solid var(--papier-rand); }
+.aant-rij:first-child { border-top: 0; }
+.ar-kop { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 12px 16px; border: 0; background: none; text-align: left; font: inherit; color: var(--tekst); cursor: pointer; }
+.ar-boven { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.ar-plek { font-size: 15px; font-weight: 700; }
+.ar-datum { font-size: 13px; color: var(--papier-zacht); white-space: nowrap; }
+.ar-voorbeeld { font-size: 15px; line-height: 1.4; color: var(--papier-zacht); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.aant-rij.open .ar-voorbeeld { display: none; }
+.aant-rij.open { background: color-mix(in srgb, var(--accent-zacht) 50%, transparent); }
+.ar-meer { padding: 0 16px 10px; }
+.ar-meer .nk-vers { margin-top: 0; }
+.nk-knoppen .ar-lees { margin-right: auto; align-self: center; font-size: 14px; font-weight: 700; color: var(--accent); text-decoration: none; }
+@media (min-width: 1000px) { .aant-lijst { columns: auto; } }
+/* Telefoon: titel naast terug en huisje op één regel houden */
+@media (max-width: 600px) { .kop:not(.lezer-kop) h1:not(.merk) { font-size: 27px; flex: 1 1 auto; min-width: 0; } }
+@media (max-width: 600px) {
+  .kop:not(.lezer-kop):not(:has(.merk)) { flex-wrap: nowrap; }
+  .kop:not(.lezer-kop) h1:not(.merk) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 430px) { .kop .kop-rechts > .zacht:only-child { display: none; } }
