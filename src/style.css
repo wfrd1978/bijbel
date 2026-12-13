@@ -132,13 +132,15 @@ main > *:not(.kop):not(.welkom) { max-width: 920px; margin-left: auto; margin-ri
 .verder strong { font-size: 21px; flex: 1; }
 .verder b { font-size: 26px; line-height: 1; }
 #sprong:empty { display: none; }
-#sprong .verder { margin-top: 0; }
+#sprong .verder { margin-top: 0; margin-left: 0 !important; margin-right: 0 !important; max-width: none !important; }
 
 .zoekvak input {
   width: 100%; height: 50px; padding: 0 18px; border-radius: 14px;
   border: 1px solid var(--lijn); background: var(--vlak); color: var(--tekst); font-size: 18px;
 }
 .zoekvak { margin-bottom: 18px; }
+.zoekvak[hidden] { display: none; }
+.zoek-knop[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
 
 .schakelaar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px !important; background: var(--vlak); border-radius: 14px; margin-bottom: 18px; max-width: calc(920px - 48px) !important; }
 .schakelaar button { height: 44px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 16px; cursor: pointer; }

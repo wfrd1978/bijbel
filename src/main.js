@@ -49,6 +49,7 @@ const PIJL_OM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 
 const TANDWIEL =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.9L4.2 8.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 const HUIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>';
+const VERGROOTGLAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
 const POTLOOD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
@@ -196,15 +197,15 @@ async function toonStart(kies = {}) {
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts">${LEESPLAN ? '<a class="plan-knop" href="#/leesplan">Leesplan</a>' : ''}${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button>${LEESPLAN ? '<a class="plan-knop" href="#/leesplan">Leesplan</a>' : ''}${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
+    <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
+    <div id="sprong"></div>
     ${
       plek && aantallen[plek.code]
         ? `<a class="verder" href="#/lees/${plek.code}/${plek.hoofdstuk}"><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
         : ''
     }
-    <div class="zoekvak"><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
-    <div id="sprong"></div>
     <nav class="schakelaar" aria-label="Kies Oude of Nieuwe Testament">
       <button data-t="ot" aria-pressed="${testament === 'ot'}">Oude Testament</button>
       <button data-t="nt" aria-pressed="${testament === 'nt'}">Nieuwe Testament</button>
@@ -252,6 +253,8 @@ async function toonStart(kies = {}) {
     const { boeken: gevonden, hoofdstuk: nr } = zoekBoek(veld.value, aantallen);
     app.querySelector('.schakelaar').hidden = zoekt;
     app.querySelector('.sorteer').hidden = zoekt;
+    const verder = app.querySelector(':scope > .verder');
+    if (verder) verder.hidden = zoekt;
     app.querySelectorAll('.boek-tegel').forEach((t) => (t.hidden = zoekt && !gevonden.includes(t.dataset.code)));
     app.querySelectorAll('.tegels').forEach((d) => {
       d.hidden = zoekt ? !d.querySelector('.boek-tegel:not([hidden])') : d.dataset.deel !== testament;
@@ -263,7 +266,25 @@ async function toonStart(kies = {}) {
         ? `<a class="verder" href="#/lees/${code}/${nr}"><span>Lees</span><strong>${veilig(boekNaam(code))} ${nr}</strong><b aria-hidden="true">›</b></a>`
         : '';
   });
+  // Het vergrootglas: tik om het zoekveld te tonen (meteen typen), nog eens tikken sluit het.
+  const knop = app.querySelector('.zoek-knop');
+  const vak = app.querySelector('#zoekvak');
+  const sluit = () => {
+    vak.hidden = true;
+    knop.setAttribute('aria-expanded', 'false');
+    if (veld.value) {
+      veld.value = '';
+      veld.dispatchEvent(new Event('input'));
+    }
+  };
+  knop.addEventListener('click', () => {
+    if (!vak.hidden) return sluit();
+    vak.hidden = false;
+    knop.setAttribute('aria-expanded', 'true');
+    veld.focus();
+  });
   veld.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return sluit();
     if (e.key !== 'Enter') return;
     const naar = sprongNaar();
     if (naar) location.hash = naar;
