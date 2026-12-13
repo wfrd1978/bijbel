@@ -1,0 +1,48 @@
+# CLAUDE.md — Bijbel
+
+Lees dit bestand en `SPEC.md` aan het begin van elke sessie.
+
+## Wat dit is
+
+Een aparte, rustige Bijbellezer voor de iPad van de eigenaar, met eigen aantekeningen.
+Adres: https://wfrd1978.github.io/bijbel/. Gebouwd vanuit het Bijbeldeel van de boeken-app
+'Uitgelezen' (repository `boeken-app`). Geen leesrooster, geen podcast, geen statistieken.
+De eigenaar is geen programmeur: eenvoud gaat boven features.
+
+## Werkafspraken
+
+1. **Kleine stappen.** Eén stap = één zichtbaar resultaat dat de eigenaar op zijn iPad kan testen. Begin elke stap met één zin: wat we bouwen en hoe hij het test.
+2. **De eigenaar test zelf** (maximaal drie handelingen). Pas als hij zegt dat het werkt, is de stap klaar.
+3. **Git-commit na elke werkende stap**, in duidelijk Nederlands.
+4. **Uitleg in gewoon Nederlands**, zonder vakjargon.
+5. **Data is heilig.** Nooit iets aan de opslag wijzigen zonder te waarschuwen en eerst een backup te laten maken.
+6. **Spec bijhouden** in `SPEC.md`, in dezelfde commit.
+7. **Geen metadata onder antwoorden.**
+8. **Anoniem committen.** De repository is openbaar. Commits altijd als `boeken-app <345948944+wfrd1978@users.noreply.github.com>`. Geen namen, mailadressen of persoonlijke gegevens in de code of de bestanden.
+9. Geen betaalde diensten of API-sleutels zonder expliciete toestemming.
+10. **Auteursrecht.** Bijbelteksten en epub-bestanden komen nooit in de repository (de epubs bevatten bovendien een watermerk met de naam van de eigenaar). De tekst staat alleen op het apparaat. Tests gebruiken verzonnen tekst.
+
+## Samenwonen met Uitgelezen en Boeken
+
+Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daarom:
+
+- eigen database: `bijbel` (Uitgelezen gebruikt `boeken`, de deelbare app `boeken-gedeeld`);
+- eigen voorkeuren: alles met voorvoegsel `bijbel:` (nooit zonder voorvoegsel in `localStorage`);
+- eigen service-worker-opslag: namen beginnen met `bijbel-`, en de app ruimt alleen `bijbel-…` op.
+
+## Stappenplan
+
+| Stap | Resultaat om te testen |
+|------|------------------------|
+| 1 | Lege app online, op de iPad op het beginscherm te zetten |
+| 2 | Vertalingen inladen (epub) en lezen: boeken, hoofdstukken, zoeken, wisselen van vertaling, ruim opgemaakt voor de iPad |
+| 3 | Aantekeningen bij verzen: schrijven zoals in Notities, overzicht, wijzigen en verwijderen |
+| 4 | Aantekeningen delen en ophalen (samenvoegen) tussen deze app en Uitgelezen op de iPhone; in Uitgelezen eerst een backup |
+| 5 | Backup van de hele app (aantekeningen en voorkeuren; de Bijbeltekst niet) |
+
+## Aantekeningen uitwisselen (plan voor stap 4)
+
+Zelfde vorm als in Uitgelezen: `{ id, code, hoofdstuk, vers, tekst, datum, gewijzigd?, vertaling? }`.
+Samenvoegen per `id`: nieuw erbij, bij beide de nieuwste (`gewijzigd` of `datum`) houden. Verwijderen
+moet worden onthouden (lijst met gewiste id's en datum), anders komt een gewiste aantekening terug.
+Bestand via het deelmenu (AirDrop, iCloud Drive). Nooit alles overschrijven.

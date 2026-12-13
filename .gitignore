@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+# Persoonlijke bestanden nooit in de (openbare) repository: Bijbels (epub), teksten, backups
+*.epub
+*.xlsx
+*-backup*.json
+bijbel-aantekeningen-*.json
