@@ -335,3 +335,7 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 .naast-kop { margin: 1.2em 0 0.3em; }
 @media (min-width: 1000px) { body.lezen .lees-raster.met-naast ~ .blader { grid-template-columns: 1fr 1fr; } body.lezen .lees-raster.met-naast ~ .blader .blader-ruimte { display: none; } }
 .vk-uitleg { margin: -4px 0 12px; }
+/* Volgorde van de boeken: kleine knopjes onder de schakelaar */
+.sorteer { display: flex; gap: 8px; margin: -6px auto 16px; flex-wrap: wrap; }
+.sorteer button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--lijn); background: transparent; color: var(--tekst, inherit); font-size: 15px; font-weight: 600; cursor: pointer; }
+.sorteer button[aria-pressed="true"] { background: var(--accent-zacht); border-color: var(--accent); color: var(--accent); }

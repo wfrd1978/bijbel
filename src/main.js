@@ -143,8 +143,19 @@ async function vertalingKnop(info) {
   return `<button class="vertaling-knop" aria-label="Vertaling: ${veilig(naast ? 'naast elkaar' : info.titel)}. Kies een andere">${veilig(label)} ${PIJL_OM}</button>`;
 }
 
+// 'vandaag', 'gisteren' of de datum ('3 dec').
+function wanneerGelezen(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const dag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const verschil = Math.round((dag(new Date()) - dag(d)) / 86400000);
+  if (verschil <= 0) return 'vandaag';
+  if (verschil === 1) return 'gisteren';
+  return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+}
+
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
-async function toonStart() {
+async function toonStart(kies = {}) {
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
   const aantallen = await hoofdstukAantallen();
@@ -152,9 +163,22 @@ async function toonStart() {
   const boeken = BIJBELBOEKEN.filter(([c]) => aantallen[c]);
   const nt = Math.max(0, boeken.findIndex(([c]) => c === EERSTE_NT));
   const plekInNt = plek && boeken.findIndex(([c]) => c === plek.code) >= nt;
-  let testament = plek && aantallen[plek.code] ? (plekInNt ? 'nt' : 'ot') : lees('testament', 'ot');
-  const tegel = ([c, naam]) =>
-    `<a class="boek-tegel${plek?.code === c ? ' hier' : ''}" href="#/boek/${c}" data-code="${c}"><span>${veilig(naam)}</span><small>${aantallen[c]}</small></a>`;
+  let testament = kies.testament || (plek && aantallen[plek.code] ? (plekInNt ? 'nt' : 'ot') : lees('testament', 'ot'));
+  // Volgorde van de boeken: zoals in de Bijbel, op alfabet, of laatst gelezen eerst.
+  const sortering = ['bijbel', 'alfabet', 'laatst'].includes(lees('sortering')) ? lees('sortering') : 'bijbel';
+  const gelezenOp = lees('gelezenOp', {}) || {};
+  const sorteer = (lijst) => {
+    if (sortering === 'alfabet') return [...lijst].sort((a, b) => a[1].localeCompare(b[1], 'nl', { numeric: true }));
+    if (sortering === 'laatst') {
+      const op = (c) => gelezenOp[c] || '';
+      return [...lijst.filter(([c]) => op(c)).sort((a, b) => op(b[0]).localeCompare(op(a[0]))), ...lijst.filter(([c]) => !op(c))];
+    }
+    return lijst;
+  };
+  const tegel = ([c, naam]) => {
+    const wanneer = sortering === 'laatst' && gelezenOp[c] ? wanneerGelezen(gelezenOp[c]) : '';
+    return `<a class="boek-tegel${plek?.code === c ? ' hier' : ''}" href="#/boek/${c}" data-code="${c}"><span>${veilig(naam)}</span><small>${wanneer ? veilig(wanneer) : aantallen[c]}</small></a>`;
+  };
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
@@ -171,14 +195,26 @@ async function toonStart() {
       <button data-t="ot" aria-pressed="${testament === 'ot'}">Oude Testament</button>
       <button data-t="nt" aria-pressed="${testament === 'nt'}">Nieuwe Testament</button>
     </nav>
-    <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${boeken.slice(0, nt).map(tegel).join('')}</div>
-    <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${boeken.slice(nt).map(tegel).join('')}</div>
+    <nav class="sorteer" aria-label="Volgorde van de boeken">
+      <button data-sorteer="bijbel" aria-pressed="${sortering === 'bijbel'}">Bijbel</button>
+      <button data-sorteer="alfabet" aria-pressed="${sortering === 'alfabet'}">A–Z</button>
+      <button data-sorteer="laatst" aria-pressed="${sortering === 'laatst'}">Laatst gelezen</button>
+    </nav>
+    <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${sorteer(boeken.slice(0, nt)).map(tegel).join('')}</div>
+    <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${sorteer(boeken.slice(nt)).map(tegel).join('')}</div>
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
   app.querySelector('.vertaling-knop').addEventListener('click', async () => {
     if (!(await kiesVertalingVenster())) return;
     toonStart();
   });
+  app.querySelectorAll('[data-sorteer]').forEach((k) =>
+    k.addEventListener('click', () => {
+      bewaar('sortering', k.dataset.sorteer);
+      const y = window.scrollY;
+      toonStart({ testament }).then(() => window.scrollTo(0, y));
+    })
+  );
   app.querySelectorAll('[data-t]').forEach((k) =>
     k.addEventListener('click', () => {
       testament = k.dataset.t;
@@ -200,6 +236,7 @@ async function toonStart() {
     const zoekt = veld.value.trim() !== '';
     const { boeken: gevonden, hoofdstuk: nr } = zoekBoek(veld.value, aantallen);
     app.querySelector('.schakelaar').hidden = zoekt;
+    app.querySelector('.sorteer').hidden = zoekt;
     app.querySelectorAll('.boek-tegel').forEach((t) => (t.hidden = zoekt && !gevonden.includes(t.dataset.code)));
     app.querySelectorAll('.tegels').forEach((d) => {
       d.hidden = zoekt ? !d.querySelector('.boek-tegel:not([hidden])') : d.dataset.deel !== testament;
@@ -348,6 +385,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const oud = lees('leesplek');
   const zelfde = oud?.code === code && oud?.hoofdstuk === nr;
   const terugNaar = !houdScroll && zelfde ? oud.vers : null;
+  bewaar('gelezenOp', { ...(lees('gelezenOp', {}) || {}), [code]: new Date().toISOString() });
   bewaar('leesplek', { code, hoofdstuk: nr, ...(zelfde && oud.vers ? { vers: oud.vers } : {}) });
   // Naast elkaar: het hoofdstuk uit elke gekozen vertaling, per vers in rijen.
   const naast = await naastElkaar();
