@@ -1636,19 +1636,35 @@ async function route() {
 }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 startOpmaak();
-// Opstarten: kort het logo, het woord Bijbel en een gouden lijn (ongeveer anderhalve seconde, tik om over te slaan).
+// Opstarten: het logo bouwt zich op: tegel, boek, kruis, gouden legger en een glans (ruim twee seconden, tik om over te slaan).
 (function opstart() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const s = document.createElement('div');
   s.className = 'opstart';
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<img class="os-logo" src="icons/logo.svg" alt="" width="88" height="88" /><p class="os-naam">${[...'Bijbel'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('')}</p><span class="os-lijn"></span>`;
+  s.innerHTML = `<svg class="os-logo" viewBox="0 0 512 512" aria-hidden="true">
+    <defs>
+      <clipPath id="os-vorm"><rect width="512" height="512" rx="112"/></clipPath>
+      <linearGradient id="os-glans" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g clip-path="url(#os-vorm)">
+      <rect class="os-tegel" width="512" height="512" rx="112" fill="#0f3d2e"/>
+      <g class="os-boek">
+        <rect x="150" y="104" width="212" height="304" rx="18" fill="#f4efe3"/>
+        <rect x="150" y="104" width="30" height="304" rx="12" fill="#d8cfbb"/>
+      </g>
+      <rect class="os-kruis-staand" x="244" y="168" width="24" height="132" rx="4" fill="#0f3d2e"/>
+      <rect class="os-kruis-ligt" x="208" y="200" width="96" height="24" rx="4" fill="#0f3d2e"/>
+      <path class="os-legger" d="M318 104 L346 104 L346 452 L332 434 L318 452 Z" fill="#d9a514"/>
+      <rect class="os-glans" x="-260" y="-60" width="180" height="640" fill="url(#os-glans)" transform="rotate(18 256 256)"/>
+    </g>
+  </svg>`;
   document.body.append(s);
   const weg = () => {
     s.classList.add('weg');
     setTimeout(() => s.remove(), 450);
   };
-  const klok = setTimeout(weg, 1600);
+  const klok = setTimeout(weg, 2100);
   s.addEventListener('click', () => {
     clearTimeout(klok);
     weg();
