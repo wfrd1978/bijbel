@@ -318,3 +318,26 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
   body.lezen .blader { max-width: 1180px !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 340px; column-gap: 12px; }
 }
 .blader-ruimte { display: none; } @media (min-width: 1000px) { .blader-ruimte { display: block; } }
+
+/* --- Vertalingen naast elkaar --- */
+.vk-naast { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; border: 1px solid var(--lijn); cursor: pointer; }
+.vk-naast span { display: flex; flex-direction: column; }
+.vk-naast small { color: var(--zacht); font-size: 14px; }
+.schakel { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--lijn); position: relative; cursor: pointer; transition: background 0.15s; margin: 0; }
+.schakel::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform 0.15s; }
+.schakel:checked { background: var(--accent); }
+.schakel:checked::after { transform: translateX(20px); }
+.vk-vink.vak { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--lijn); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.vk-kaart.aan .vk-vink.vak { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.vk-klaar { width: 100%; margin-top: 6px; border: 0; }
+
+.lees-raster.met-naast { max-width: 1180px !important; display: block; }
+.lees-raster.met-naast .notities { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--lijn); padding: 8px 0 28px; max-width: 720px; }
+.naast-tekst { max-width: none !important; font-size: calc(var(--letter, 22px) * 0.82); line-height: 1.55; }
+.naast-labels, .naast-rij { display: grid; grid-template-columns: 40px repeat(var(--kolommen, 2), minmax(0, 1fr)); column-gap: 22px; }
+.naast-labels { position: sticky; top: calc(env(safe-area-inset-top) + 70px); z-index: 2; background: var(--bg); padding: 6px 0 8px; border-bottom: 1px solid var(--lijn); margin-bottom: 8px; font-family: -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); }
+.naast-rij { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--lijn) 60%, transparent); border-radius: 0; }
+.naast-rij sup { vertical-align: 0; font-size: 0.7em; padding-top: 0.35em; margin: 0; }
+.naast-cel { min-width: 0; overflow-wrap: anywhere; }
+.naast-kop { margin: 1.2em 0 0.3em; }
+@media (min-width: 1000px) { body.lezen .lees-raster.met-naast ~ .blader { grid-template-columns: 1fr 1fr; } body.lezen .lees-raster.met-naast ~ .blader .blader-ruimte { display: none; } }

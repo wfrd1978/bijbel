@@ -3,6 +3,7 @@ import { welkom } from './welkom.js';
 import { veilig } from './veilig.js';
 import { lees, bewaar } from './voorkeur.js';
 import { zoekBoek, kaal } from './zoek.js';
+import { versenVan, versRijen } from './naast.js';
 import { opmaakHtml, startOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
@@ -53,42 +54,103 @@ function melding(tekst) {
 }
 
 // --- Vertaling kiezen: een venster met een kaart per vertaling ---
-async function kiesVertalingVenster() {
+// Naast elkaar lezen: aan of uit, en welke vertalingen (twee of drie). Bewaard als 'bijbel:naast'.
+const MAX_NAAST = 3;
+async function naastElkaar() {
+  const keuze = lees('naast', { aan: false, ids: [] });
   const [alle, info] = await Promise.all([vertalingen(), bijbelInfo()]);
+  if (!keuze?.aan || alle.length < 2 || !info) return null;
+  let ids = (Array.isArray(keuze.ids) ? keuze.ids : []).filter((id) => alle.some((v) => v.id === id));
+  if (ids.length < 2) ids = alle.map((v) => v.id).slice(0, MAX_NAAST);
+  // De vertaling waarin je leest staat vooraan; de rest in de volgorde van de lijst.
+  if (!ids.includes(info.id)) ids = [info.id, ...ids].slice(0, MAX_NAAST);
+  const rij = [info, ...alle.filter((v) => v.id !== info.id && ids.includes(v.id))].slice(0, MAX_NAAST);
+  return rij;
+}
+
+// Venster bij de vertalingknop. Gewoon: tik op een vertaling om daarin te lezen.
+// Met 'Naast elkaar lezen' aan: vink twee of drie vertalingen aan.
+// Geeft true als er iets veranderde (dan tekent de pagina zich opnieuw).
+async function kiesVertalingVenster() {
+  const alle = await vertalingen();
+  let info = await bijbelInfo();
+  const begin = JSON.stringify([lees('naast', null), info?.id]);
+  let keuze = lees('naast', { aan: false, ids: [] }) ?? { aan: false, ids: [] };
+  let gekozen = ((await naastElkaar()) ?? []).map((v) => v.id);
+  if (gekozen.length < 2) gekozen = alle.map((v) => v.id).slice(0, MAX_NAAST);
   const laag = document.createElement('div');
   laag.className = 'vk-laag';
-  laag.innerHTML = `
+  const teken = () => {
+    const naast = keuze.aan && alle.length >= 2;
+    laag.innerHTML = `
     <div class="vk-vak" role="dialog" aria-label="Kies een vertaling">
-      <div class="vk-kop"><strong>Kies een vertaling</strong><button class="rond-knop vk-sluit" aria-label="Sluiten">×</button></div>
+      <div class="vk-kop"><strong>${naast ? 'Kies twee of drie vertalingen' : 'Kies een vertaling'}</strong><button class="rond-knop vk-sluit" aria-label="Sluiten">×</button></div>
+      ${
+        alle.length >= 2
+          ? `<label class="vk-naast"><span><strong>Naast elkaar lezen</strong><small>Vertalingen per vers naast elkaar</small></span>
+              <input type="checkbox" class="schakel" ${naast ? 'checked' : ''} /></label>`
+          : ''
+      }
       ${alle
-        .map(
-          (v) => `<button class="vk-kaart${v.id === info?.id ? ' aan' : ''}" data-id="${veilig(v.id)}">
+        .map((v) => {
+          const aan = naast ? gekozen.includes(v.id) : v.id === info?.id;
+          return `<button class="vk-kaart${aan ? ' aan' : ''}" data-id="${veilig(v.id)}" aria-pressed="${aan}">
             <span class="kaftje">${veilig(v.kort)}</span>
             <span class="vk-tekst"><strong>${veilig(v.titel)}</strong><small>${veilig(uitleg(v))}</small></span>
-            <span class="vk-vink" aria-hidden="true">${v.id === info?.id ? '✓' : ''}</span>
-          </button>`
-        )
+            <span class="vk-vink${naast ? ' vak' : ''}" aria-hidden="true">${aan ? '✓' : ''}</span>
+          </button>`;
+        })
         .join('')}
+      ${naast ? '<button class="knop vk-klaar">Klaar</button>' : ''}
       <a class="vk-erbij" href="#/vertalingen">+ Vertaling toevoegen</a>
     </div>`;
+  };
+  teken();
   document.body.append(laag);
   requestAnimationFrame(() => laag.classList.add('open'));
   return new Promise((klaar) => {
-    const sluit = (id) => {
+    const sluit = () => {
       laag.remove();
-      klaar(id);
+      klaar(JSON.stringify([lees('naast', null), info?.id]) !== begin);
     };
+    const bewaarNaast = () => bewaar('naast', { aan: keuze.aan, ids: gekozen });
+    laag.addEventListener('change', (ev) => {
+      if (!ev.target.matches('.schakel')) return;
+      keuze = { ...keuze, aan: ev.target.checked };
+      bewaarNaast();
+      teken();
+    });
     laag.addEventListener('click', (ev) => {
-      if (ev.target === laag || ev.target.closest('.vk-sluit')) return sluit(null);
-      if (ev.target.closest('.vk-erbij')) return sluit(null);
+      if (ev.target === laag || ev.target.closest('.vk-sluit') || ev.target.closest('.vk-klaar') || ev.target.closest('.vk-erbij')) return sluit();
       const k = ev.target.closest('.vk-kaart');
-      if (k) sluit(k.dataset.id === info?.id ? null : k.dataset.id);
+      if (!k) return;
+      const id = k.dataset.id;
+      if (!(keuze.aan && alle.length >= 2)) {
+        if (id !== info?.id) kiesVertaling(id);
+        return sluit();
+      }
+      if (gekozen.includes(id)) {
+        if (gekozen.length <= 2) return melding('Kies er minstens twee.');
+        gekozen = gekozen.filter((x) => x !== id);
+        // Lees je in de vertaling die je uitvinkt, dan lees je verder in de eerste die nog aan staat.
+        if (id === info?.id) {
+          kiesVertaling(gekozen[0]);
+          info = alle.find((v) => v.id === gekozen[0]);
+        }
+      } else {
+        if (gekozen.length >= MAX_NAAST) return melding(`Hooguit ${MAX_NAAST} naast elkaar.`);
+        gekozen = [...gekozen, id];
+      }
+      bewaarNaast();
+      teken();
     });
   });
 }
 
-function vertalingKnop(info) {
-  return `<button class="vertaling-knop" aria-label="Vertaling: ${veilig(info.titel)}. Kies een andere">${veilig(info.kort)} ${PIJL_OM}</button>`;
+async function vertalingKnop(info) {
+  const naast = await naastElkaar();
+  const label = naast ? naast.map((v) => v.kort).join(' · ') : info.kort;
+  return `<button class="vertaling-knop" aria-label="Vertaling: ${veilig(naast ? 'naast elkaar' : info.titel)}. Kies een andere">${veilig(label)} ${PIJL_OM}</button>`;
 }
 
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
@@ -106,7 +168,7 @@ async function toonStart() {
   app.innerHTML = `
     <header class="kop">
       <h1>Bijbel</h1>
-      <div class="kop-rechts">${vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
+      <div class="kop-rechts">${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
     </header>
     ${
       plek && aantallen[plek.code]
@@ -124,9 +186,7 @@ async function toonStart() {
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
   app.querySelector('.vertaling-knop').addEventListener('click', async () => {
-    const id = await kiesVertalingVenster();
-    if (id == null) return;
-    kiesVertaling(id);
+    if (!(await kiesVertalingVenster())) return;
     toonStart();
   });
   app.querySelectorAll('[data-t]').forEach((k) =>
@@ -179,7 +239,7 @@ async function toonBoek(code) {
     <header class="kop">
       <a class="rond-knop" href="#/" aria-label="Terug naar alle boeken">${PIJL_TERUG}</a>
       <h1>${veilig(boekNaam(code))}</h1>
-      <div class="kop-rechts">${vertalingKnop(info)}</div>
+      <div class="kop-rechts">${await vertalingKnop(info)}</div>
     </header>
     <p class="zacht ondertitel">${aantallen[code]} ${aantallen[code] === 1 ? 'hoofdstuk' : 'hoofdstukken'}</p>
     <div class="hoofdstukken">${Array.from(
@@ -187,9 +247,7 @@ async function toonBoek(code) {
       (_, n) => `<a href="#/lees/${code}/${n + 1}"${plek?.code === code && plek.hoofdstuk === n + 1 ? ' class="hier"' : ''}>${n + 1}</a>`
     ).join('')}</div>`;
   app.querySelector('.vertaling-knop').addEventListener('click', async () => {
-    const id = await kiesVertalingVenster();
-    if (id == null) return;
-    kiesVertaling(id);
+    if (!(await kiesVertalingVenster())) return;
     toonBoek(code);
   });
   window.scrollTo(0, 0);
@@ -268,6 +326,25 @@ function koppelKaarten(vak, lijst, info, daarna) {
   );
 }
 
+// Twee of drie vertalingen naast elkaar: bovenaan de afkortingen, dan per vers een rij.
+function naastHtml(rij, alleBlokken) {
+  const rijen = versRijen(alleBlokken.map((b) => versenVan(b)));
+  const kolommen = `style="--kolommen: ${rij.length}"`;
+  if (!rijen.length) return '<article class="tekst"><p class="zacht">Dit hoofdstuk staat niet in deze vertalingen.</p></article>';
+  const cel = (t) => `<div class="naast-cel">${t ? veilig(t).replace(/\n/g, '<br>') : '<span class="zacht">–</span>'}</div>`;
+  return `
+    <article class="tekst naast-tekst" ${kolommen}>
+      <div class="naast-labels"><span></span>${rij.map((v) => `<span>${veilig(v.kort)}</span>`).join('')}</div>
+      ${rijen
+        .map(
+          (r) =>
+            (r.kop ? `<h3 class="tussenkop naast-kop">${veilig(r.kop)}</h3>` : '') +
+            `<div class="naast-rij vers" data-v="${veilig(r.v)}"><sup>${veilig(r.v)}</sup>${r.cellen.map(cel).join('')}</div>`
+        )
+        .join('')}
+    </article>`;
+}
+
 async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
@@ -278,6 +355,14 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const y = window.scrollY;
   const blokken = await hoofdstuk(code, nr);
   bewaar('leesplek', { code, hoofdstuk: nr });
+  // Naast elkaar: het hoofdstuk uit elke gekozen vertaling, per vers in rijen.
+  const naast = await naastElkaar();
+  const tekstHtml = naast
+    ? naastHtml(
+        naast,
+        await Promise.all(naast.map((v, i) => (i === 0 ? blokken : hoofdstuk(code, nr, v.id).catch(() => null))))
+      )
+    : `<article class="tekst">${blokken ? hoofdstukHtml(blokken) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}</article>`;
   const notities = sorteerAantekeningen((await aantekeningen()).filter((a) => a.code === code && a.hoofdstuk === nr));
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
@@ -290,13 +375,11 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       <div class="kop-rechts">
         <button class="rond-knop letter-knop" data-letter="-1" aria-label="Kleinere letters"><small>A</small></button>
         <button class="rond-knop letter-knop" data-letter="1" aria-label="Grotere letters">A</button>
-        ${vertalingKnop(info)}
+        ${await vertalingKnop(info)}
       </div>
     </header>
-    <div class="lees-raster">
-      <article class="tekst">
-        ${blokken ? hoofdstukHtml(blokken) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}
-      </article>
+    <div class="lees-raster${naast ? ' met-naast' : ''}">
+      ${tekstHtml}
       <aside class="notities" aria-label="Aantekeningen bij dit hoofdstuk">
         <div class="notities-kop"><h2>Aantekeningen</h2><button class="link-knop" data-nieuw>+ Bij dit hoofdstuk</button></div>
         ${
@@ -365,9 +448,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     })
   );
   app.querySelector('.vertaling-knop').addEventListener('click', async () => {
-    const id = await kiesVertalingVenster();
-    if (id == null) return;
-    kiesVertaling(id);
+    if (!(await kiesVertalingVenster())) return;
     opnieuw();
   });
   // Vegen naar links of rechts bladert (niet tijdens het selecteren van tekst).
