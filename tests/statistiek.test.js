@@ -54,5 +54,11 @@ describe('backup van Uitgelezen', () => {
     const u = leesUitgelezen(JSON.stringify({ app: 'boeken-app', gemaakt: '2026-12-12', bijbelVoortgang: { 1: { ot: '2026-11-01', nt: '2026-11-01' }, 900: { ot: true } }, bijbelStatistiek: { gedeelten: { '1:ot': { hoe: 'geluisterd', tijd: 't' } } } }));
     expect(u.leesplan).toEqual({ 1: { ot: '2026-11-01', nt: '2026-11-01' } });
     expect(u.statistiek.gedeelten['1:ot'].hoe).toBe('geluisterd');
+    expect(u.aantekeningen).toEqual([]);
+  });
+  it('Uitgelezen-backup: aantekeningen bij de Bijbel gaan mee, ook zonder leesplan', () => {
+    const u = leesUitgelezen(JSON.stringify({ app: 'boeken-app', bijbelVoortgang: {}, bijbelAantekeningen: [{ id: 'b1', code: 'JHN', hoofdstuk: 3, vers: '16', tekst: 'Verzonnen', datum: '2026-11-01T08:00:00Z' }, { id: 'x', code: 'XXX', hoofdstuk: 1, tekst: 'fout' }] }));
+    expect(u.aantekeningen.map((a) => a.id)).toEqual(['b1']);
+    expect(u.leesplan).toEqual({});
   });
 });

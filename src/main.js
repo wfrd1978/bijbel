@@ -906,8 +906,8 @@ async function toonVertalingen() {
       </div>
       <p class="zacht klein">${backupDatum()}</p>
       <h3 class="blok-sub">Uit Uitgelezen</h3>
-      <p class="zacht klein">Haal je leesplan en statistieken op uit een backup van Uitgelezen (het bestand dat je daar met 'Maak backup' bewaart). Wat hier al staat, blijft staan: gelezen dagen komen erbij.</p>
-      <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Leesplan ophalen uit Uitgelezen<input type="file" class="terug-kies" data-soort="uitgelezen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
+      <p class="zacht klein">Haal je leesplan, statistieken en aantekeningen bij de Bijbel op uit een backup van Uitgelezen (het bestand dat je daar met 'Maak backup' bewaart). Wat hier al staat, blijft staan: gelezen dagen en aantekeningen komen erbij. In Uitgelezen verandert niets.</p>
+      <label class="knop omlijnd${backupVandaag() ? '' : ' uit'}">Ophalen uit Uitgelezen<input type="file" class="terug-kies" data-soort="uitgelezen" accept=".json,application/json" hidden${backupVandaag() ? '' : ' disabled'} /></label>
       ${backupVandaag() ? '' : '<p class="klein waarschuw">Maak eerst een backup van deze app. Daarna kun je terugzetten en ophalen.</p>'}
     </section>`
         : ''
@@ -1086,9 +1086,12 @@ function koppelBackup() {
         if (invoer.dataset.soort === 'uitgelezen') {
           const u = leesUitgelezen(tekst);
           const dagen = Object.values(u.leesplan).filter((d) => d.ot && d.nt).length;
-          if (!confirm(`Leesplan uit de backup van Uitgelezen${datum(u.gemaakt)} ophalen? Daarin staan ${dagen} gelezen dagen.\n\nWat nu op ${DEZE} staat blijft staan: gelezen dagen komen erbij, ook de statistieken.`)) return;
-          const { erbij } = await zetUitgelezenTerug(u);
-          melding(erbij ? `${erbij} ${erbij === 1 ? 'dag' : 'dagen'} van het leesplan erbij.` : 'Er kwam niets bij: je had alles al.');
+          const n = u.aantekeningen.length;
+          const inhoud = [dagen ? `${dagen} gelezen ${dagen === 1 ? 'dag' : 'dagen'} van het leesplan` : '', n ? `${n} ${n === 1 ? 'aantekening' : 'aantekeningen'} bij de Bijbel` : ''].filter(Boolean).join(' en ');
+          if (!confirm(`Ophalen uit de backup van Uitgelezen${datum(u.gemaakt)}? Daarin staan ${inhoud}.\n\nWat nu op ${DEZE} staat blijft staan: gelezen dagen en aantekeningen komen erbij; bij dezelfde aantekening blijft de nieuwste. Wat je hier hebt verwijderd, komt niet terug. In Uitgelezen verandert niets.`)) return;
+          const { erbij, aantErbij } = await zetUitgelezenTerug(u);
+          const delen = [erbij ? `${erbij} ${erbij === 1 ? 'dag' : 'dagen'} van het leesplan` : '', aantErbij ? `${aantErbij} ${aantErbij === 1 ? 'aantekening' : 'aantekeningen'}` : ''].filter(Boolean);
+          melding(delen.length ? `Erbij: ${delen.join(' en ')}.` : 'Er kwam niets bij: je had alles al.');
         } else {
           const b = leesBackup(tekst);
           if (!confirm(`Backup${datum(b.gemaakt)} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\nWat nu op ${DEZE} staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan en je statistieken komen erbij. Je voorkeuren worden die uit de backup.`)) return;

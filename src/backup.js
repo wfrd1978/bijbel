@@ -89,7 +89,8 @@ export function leesBackup(tekst) {
   };
 }
 
-// Een backup van Uitgelezen: alleen het leesplan (bijbelVoortgang) en de statistieken nemen we over.
+// Een backup van Uitgelezen: het leesplan (bijbelVoortgang), de statistieken en de aantekeningen
+// bij de Bijbel (bijbelAantekeningen, dezelfde vorm als hier) nemen we over. Boeken blijven daar.
 export function leesUitgelezen(tekst) {
   let b;
   try {
@@ -99,13 +100,16 @@ export function leesUitgelezen(tekst) {
   }
   if (!b || b.app !== 'boeken-app') throw new Error('Dit bestand is geen backup van Uitgelezen.');
   const leesplan = schoonLeesplan(b.bijbelVoortgang);
-  if (!Object.keys(leesplan).length) throw new Error('In deze backup van Uitgelezen staat geen leesplan.');
-  return { gemaakt: typeof b.gemaakt === 'string' ? b.gemaakt : '', leesplan, statistiek: schoneStatistiek(b.bijbelStatistiek) };
+  const aantekeningen = schoneAantekeningen(b.bijbelAantekeningen) ?? [];
+  if (!Object.keys(leesplan).length && !aantekeningen.length) throw new Error('In deze backup van Uitgelezen staan geen leesplan en geen aantekeningen bij de Bijbel.');
+  return { gemaakt: typeof b.gemaakt === 'string' ? b.gemaakt : '', leesplan, aantekeningen, statistiek: schoneStatistiek(b.bijbelStatistiek) };
 }
 
-// Leesplan en statistieken uit Uitgelezen samenvoegen met wat hier staat. Geeft het aantal dagen dat erbij kwam.
+// Leesplan, statistieken en aantekeningen uit Uitgelezen samenvoegen met wat hier staat.
+// Wat je hier hebt verwijderd, komt niet terug. Geeft hoeveel dagen en aantekeningen erbij kwamen.
 export async function zetUitgelezenTerug(u) {
   let erbij = 0;
+  let aantErbij = 0;
   await db.transaction('rw', db.instellingen, async () => {
     const hier = await voortgang();
     const samen = voegLeesplanSamen(hier, u.leesplan);
@@ -113,8 +117,14 @@ export async function zetUitgelezenTerug(u) {
     erbij = klaar(samen) - klaar(hier);
     await db.instellingen.put({ sleutel: 'leesplan', waarde: samen });
     if (u.statistiek) await db.instellingen.put({ sleutel: 'statistiek', waarde: voegStatistiekSamen(await statistiek(), u.statistiek) });
+    if (u.aantekeningen?.length) {
+      const nu = await aantekeningen();
+      const alle = voegAantekeningenSamen(nu, u.aantekeningen, await verwijderde());
+      aantErbij = alle.length - nu.length;
+      await db.instellingen.put({ sleutel: 'aantekeningen', waarde: alle });
+    }
   });
-  return { erbij };
+  return { erbij, aantErbij };
 }
 
 // --- Met de opslag ---
