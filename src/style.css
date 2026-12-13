@@ -131,31 +131,6 @@ main > *:not(.kop):not(.welkom) { max-width: 920px; margin-left: auto; margin-ri
 .verder span { font-size: 15px; opacity: 0.85; }
 .verder strong { font-size: 21px; flex: 1; }
 .verder b { font-size: 26px; line-height: 1; }
-/* Verder lezen als kaart: een stukje van de bladzijde waar je was. */
-.verder-kaart {
-  display: block; padding: 20px 24px 18px !important; margin-top: 6px;
-  background: var(--papier); color: var(--tekst);
-  border: 1px solid var(--papier-rand); border-left: 4px solid var(--goud);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
-}
-.verder-kaart .vk-label {
-  display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); opacity: 1;
-}
-.verder-kaart .vk-label span { font-size: 12px; color: var(--papier-zacht); letter-spacing: 0.08em; opacity: 1; }
-.vk-citaat {
-  margin: 12px 0 14px; font-family: 'Iowan Old Style', Palatino, Georgia, serif;
-  font-size: 20px; line-height: 1.55; color: var(--tekst);
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-}
-.vk-citaat sup { color: var(--goud); font-family: -apple-system, system-ui, sans-serif; font-size: 0.6em; font-weight: 700; margin-right: 3px; }
-.verder-kaart .vk-voet { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.verder-kaart .vk-voet strong { font-size: 18px; color: var(--accent); flex: none; }
-.verder-kaart .vk-voet b {
-  width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent); color: var(--bg); font-size: 24px; line-height: 1; padding-bottom: 3px;
-}
-@media (max-width: 600px) { .vk-citaat { font-size: 18px; } .verder-kaart { padding: 16px 18px 14px !important; } }
 #sprong:empty { display: none; }
 #sprong .verder { margin-top: 0; }
 

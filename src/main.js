@@ -10,7 +10,7 @@ import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sort
 import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
 import { haalRooster, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
-import { tekstVanaf, vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
+import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
 // Het leesplan 'De Bijbel in twee jaar' staat uit (op verzoek, 13 dec). De code en de voortgang
@@ -169,18 +169,6 @@ function wanneerGelezen(iso) {
 }
 
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
-// 'Verder lezen': een kaart met de eerste zinnen vanaf het vers waar je was, in de leesletter.
-async function verderKaart(plek, info) {
-  const stuk = tekstVanaf(await hoofdstuk(plek.code, plek.hoofdstuk).catch(() => null), plek.vers || 1);
-  const waar = `${boekNaam(plek.code)} ${plek.hoofdstuk}${stuk?.vers && String(stuk.vers) !== '1' ? `:${stuk.vers}` : ''}`;
-  return `
-    <a class="verder verder-kaart" href="#/lees/${plek.code}/${plek.hoofdstuk}" aria-label="Verder lezen in ${veilig(waar)}">
-      <span class="vk-label">Verder lezen<span>${veilig(info.kort)}</span></span>
-      ${stuk ? `<p class="vk-citaat">${stuk.vers != null ? `<sup>${veilig(String(stuk.vers))}</sup>` : ''}${veilig(stuk.tekst)}${stuk.meer && !stuk.tekst.endsWith('…') ? ' …' : ''}</p>` : ''}
-      <span class="vk-voet"><strong>${veilig(waar)}</strong><b aria-hidden="true">›</b></span>
-    </a>`;
-}
-
 async function toonStart(kies = {}) {
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
@@ -212,7 +200,7 @@ async function toonStart(kies = {}) {
     </header>
     ${
       plek && aantallen[plek.code]
-        ? await verderKaart(plek, info)
+        ? `<a class="verder" href="#/lees/${plek.code}/${plek.hoofdstuk}"><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
         : ''
     }
     <div class="zoekvak"><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>

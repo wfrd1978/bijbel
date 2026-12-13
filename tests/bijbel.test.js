@@ -77,30 +77,3 @@ describe('versTekst', () => {
     expect(versTekst(blokken, '')).toBe('');
   });
 });
-
-import { tekstVanaf } from '../src/bijbeltekst.js';
-describe('tekstVanaf (Verder lezen)', () => {
-  const blokken = [
-    { k: 'kop', t: 'Kopje' },
-    { k: 'p', v: [[1, 'Eerste zin hier.'], [2, 'Tweede vers is wat langer. Met nog een zin erachter.'], [3, 'Derde vers.']] },
-    { k: 'q', r: [[[4, 'Een dichtregel']], [[null, 'en nog een.']]] },
-  ];
-  it('vanaf het vers, hele tekst als het kort is', () => {
-    expect(tekstVanaf(blokken, 3)).toEqual({ vers: 3, tekst: 'Derde vers. Een dichtregel en nog een.', meer: false });
-  });
-  it('zonder vers vanaf het begin', () => {
-    expect(tekstVanaf(blokken).vers).toBe(1);
-  });
-  it('lang: afbreken aan het eind van een zin', () => {
-    const r = tekstVanaf(blokken, 1, 40);
-    expect(r.meer).toBe(true);
-    expect(r.tekst).toBe('Eerste zin hier. Tweede vers is wat langer.');
-  });
-  it('geen zinseinde: afbreken aan een woord met …', () => {
-    const r = tekstVanaf([{ k: 'p', v: [[1, 'woord '.repeat(80)]] }], 1, 30);
-    expect(r.tekst.endsWith('woord…')).toBe(true);
-  });
-  it('vers bestaat niet', () => {
-    expect(tekstVanaf(blokken, 9)).toBeNull();
-  });
-});
