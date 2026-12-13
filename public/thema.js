@@ -1,9 +1,11 @@
 // Licht of donker, al vóór de rest van de app laadt (zodat het scherm niet eerst wit oplicht).
-// Standaard 'avond': donker van 20:00 tot 7:00, en altijd als de iPad donker staat.
+// Keuzes: 'avond' (standaard: donker van 20:00 tot 7:00, en altijd als de iPad donker staat),
+// 'ipad' (precies zoals de iPad), 'licht' en 'donker'. Bewaard als JSON onder 'bijbel:weergave'.
 (function () {
   function keuze() {
     try {
-      return localStorage.getItem('bijbel:weergave') || 'avond';
+      var w = localStorage.getItem('bijbel:weergave');
+      return w ? JSON.parse(w) : 'avond';
     } catch (e) {
       return 'avond';
     }
@@ -21,4 +23,5 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) toepassen();
   });
+  window.bijbelThema = { toepassen: toepassen };
 })();

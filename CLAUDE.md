@@ -35,7 +35,7 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | Stap | Resultaat om te testen |
 |------|------------------------|
 | 1 | ~~Lege app online, op de iPad op het beginscherm te zetten~~ — getest en goed (13 dec) |
-| 2 | Vertalingen inladen (epub) en lezen: boeken, hoofdstukken, zoeken, wisselen van vertaling, ruim opgemaakt voor de iPad |
+| 2 | Vertalingen inladen (epub) en lezen: boeken, hoofdstukken, zoeken, wisselen van vertaling, ruim opgemaakt voor de iPad — ter test (13 dec) |
 | 3 | Aantekeningen bij verzen: schrijven zoals in Notities, overzicht, wijzigen en verwijderen |
 | 4 | Aantekeningen delen en ophalen (samenvoegen) tussen deze app en Uitgelezen op de iPhone; in Uitgelezen eerst een backup |
 | 5 | Backup van de hele app (aantekeningen en voorkeuren; de Bijbeltekst niet) |
