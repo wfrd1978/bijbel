@@ -68,40 +68,34 @@ async function naastElkaar() {
   return rij;
 }
 
-// Venster bij de vertalingknop. Gewoon: tik op een vertaling om daarin te lezen.
-// Met 'Naast elkaar lezen' aan: vink twee of drie vertalingen aan.
+// Venster bij de vertalingknop: vink vertalingen aan. Eén aangevinkt: daarin lezen.
+// Twee of drie: naast elkaar per vers. Met maar één vertaling in de app: tik om te kiezen.
 // Geeft true als er iets veranderde (dan tekent de pagina zich opnieuw).
 async function kiesVertalingVenster() {
   const alle = await vertalingen();
   let info = await bijbelInfo();
   const begin = JSON.stringify([lees('naast', null), info?.id]);
-  let keuze = lees('naast', { aan: false, ids: [] }) ?? { aan: false, ids: [] };
+  const vinken = alle.length >= 2;
   let gekozen = ((await naastElkaar()) ?? []).map((v) => v.id);
-  if (gekozen.length < 2) gekozen = alle.map((v) => v.id).slice(0, MAX_NAAST);
+  if (!gekozen.length && info) gekozen = [info.id];
   const laag = document.createElement('div');
   laag.className = 'vk-laag';
   const teken = () => {
-    const naast = keuze.aan && alle.length >= 2;
     laag.innerHTML = `
     <div class="vk-vak" role="dialog" aria-label="Kies een vertaling">
-      <div class="vk-kop"><strong>${naast ? 'Kies twee of drie vertalingen' : 'Kies een vertaling'}</strong><button class="rond-knop vk-sluit" aria-label="Sluiten">×</button></div>
-      ${
-        alle.length >= 2
-          ? `<label class="vk-naast"><span><strong>Naast elkaar lezen</strong><small>Vertalingen per vers naast elkaar</small></span>
-              <input type="checkbox" class="schakel" ${naast ? 'checked' : ''} /></label>`
-          : ''
-      }
+      <div class="vk-kop"><strong>${vinken ? 'Kies je vertalingen' : 'Kies een vertaling'}</strong><button class="rond-knop vk-sluit" aria-label="Sluiten">×</button></div>
+      ${vinken ? `<p class="zacht klein vk-uitleg">Vink er één aan om te lezen. Twee of drie staan per vers naast elkaar.</p>` : ''}
       ${alle
         .map((v) => {
-          const aan = naast ? gekozen.includes(v.id) : v.id === info?.id;
+          const aan = gekozen.includes(v.id);
           return `<button class="vk-kaart${aan ? ' aan' : ''}" data-id="${veilig(v.id)}" aria-pressed="${aan}">
             <span class="kaftje">${veilig(v.kort)}</span>
             <span class="vk-tekst"><strong>${veilig(v.titel)}</strong><small>${veilig(uitleg(v))}</small></span>
-            <span class="vk-vink${naast ? ' vak' : ''}" aria-hidden="true">${aan ? '✓' : ''}</span>
+            <span class="vk-vink${vinken ? ' vak' : ''}" aria-hidden="true">${aan ? '✓' : ''}</span>
           </button>`;
         })
         .join('')}
-      ${naast ? '<button class="knop vk-klaar">Klaar</button>' : ''}
+      ${vinken ? `<button class="knop vk-klaar">${gekozen.length > 1 ? `Klaar · ${gekozen.length} naast elkaar` : 'Klaar'}</button>` : ''}
       <a class="vk-erbij" href="#/vertalingen">+ Vertaling toevoegen</a>
     </div>`;
   };
@@ -113,35 +107,31 @@ async function kiesVertalingVenster() {
       laag.remove();
       klaar(JSON.stringify([lees('naast', null), info?.id]) !== begin);
     };
-    const bewaarNaast = () => bewaar('naast', { aan: keuze.aan, ids: gekozen });
-    laag.addEventListener('change', (ev) => {
-      if (!ev.target.matches('.schakel')) return;
-      keuze = { ...keuze, aan: ev.target.checked };
-      bewaarNaast();
-      teken();
-    });
+    // Meteen bewaren: de vertaling waarin je leest blijft vooraan, zolang hij aangevinkt is.
+    const bewaarKeuze = () => {
+      if (!gekozen.includes(info?.id)) {
+        kiesVertaling(gekozen[0]);
+        info = alle.find((v) => v.id === gekozen[0]);
+      }
+      bewaar('naast', { aan: gekozen.length > 1, ids: gekozen });
+    };
     laag.addEventListener('click', (ev) => {
       if (ev.target === laag || ev.target.closest('.vk-sluit') || ev.target.closest('.vk-klaar') || ev.target.closest('.vk-erbij')) return sluit();
       const k = ev.target.closest('.vk-kaart');
       if (!k) return;
       const id = k.dataset.id;
-      if (!(keuze.aan && alle.length >= 2)) {
+      if (!vinken) {
         if (id !== info?.id) kiesVertaling(id);
         return sluit();
       }
       if (gekozen.includes(id)) {
-        if (gekozen.length <= 2) return melding('Kies er minstens twee.');
+        if (gekozen.length <= 1) return melding('Kies minstens één vertaling.');
         gekozen = gekozen.filter((x) => x !== id);
-        // Lees je in de vertaling die je uitvinkt, dan lees je verder in de eerste die nog aan staat.
-        if (id === info?.id) {
-          kiesVertaling(gekozen[0]);
-          info = alle.find((v) => v.id === gekozen[0]);
-        }
       } else {
         if (gekozen.length >= MAX_NAAST) return melding(`Hooguit ${MAX_NAAST} naast elkaar.`);
         gekozen = [...gekozen, id];
       }
-      bewaarNaast();
+      bewaarKeuze();
       teken();
     });
   });
@@ -354,7 +344,11 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   if (nr > aantallen[code]) return (location.hash = `#/lees/${code}/${aantallen[code]}`);
   const y = window.scrollY;
   const blokken = await hoofdstuk(code, nr);
-  bewaar('leesplek', { code, hoofdstuk: nr });
+  // Was je in dit hoofdstuk gebleven, dan ga je verder bij het vers dat bovenaan stond.
+  const oud = lees('leesplek');
+  const zelfde = oud?.code === code && oud?.hoofdstuk === nr;
+  const terugNaar = !houdScroll && zelfde ? oud.vers : null;
+  bewaar('leesplek', { code, hoofdstuk: nr, ...(zelfde && oud.vers ? { vers: oud.vers } : {}) });
   // Naast elkaar: het hoofdstuk uit elke gekozen vertaling, per vers in rijen.
   const naast = await naastElkaar();
   const tekstHtml = naast
@@ -400,6 +394,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       <button class="rond-knop kb-weg" aria-label="Keuze opheffen">×</button>
     </div>`;
   window.scrollTo(0, houdScroll ? y : 0);
+  if (terugNaar) naarVers(terugNaar);
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
 
   // Verzen met een aantekening: gouden stippellijn.
@@ -652,9 +647,49 @@ async function toonVertalingen() {
   koppelInladen(toonVertalingen);
 }
 
+// --- Verder waar je was ---
+// Bij lezen: onthoud welk vers bovenaan staat (net onder de kop), zodat je na het openen
+// van de app op dezelfde plek verdergaat. Ook de laatste pagina wordt onthouden.
+function kopHoogte() {
+  return (app.querySelector('.lezer-kop')?.getBoundingClientRect().bottom ?? 0) + 8;
+}
+function versBovenaan() {
+  if (window.scrollY < 40) return null;
+  // Het vers waarin de bovenste regel valt: het laatste vers dat op of boven die regel begint.
+  const grens = kopHoogte() + 12;
+  let vers = null;
+  for (const el of app.querySelectorAll('.vers[data-v]')) {
+    if (el.getBoundingClientRect().top > grens) break;
+    vers = el.dataset.v;
+  }
+  return vers;
+}
+function naarVers(v) {
+  const el = [...app.querySelectorAll('.vers[data-v]')].find((x) => x.dataset.v === v || x.dataset.v.split('-')[0] === String(v).split('-')[0]);
+  if (!el) return;
+  window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - kopHoogte()));
+}
+function bewaarPlekNu() {
+  if (!document.body.classList.contains('lezen')) return;
+  const plek = lees('leesplek');
+  if (!plek) return;
+  const vers = versBovenaan();
+  if ((plek.vers ?? null) === vers) return;
+  const { vers: _weg, ...rest } = plek;
+  bewaar('leesplek', vers ? { ...rest, vers } : rest);
+}
+let scrollKlok = null;
+window.addEventListener('scroll', () => {
+  clearTimeout(scrollKlok);
+  scrollKlok = setTimeout(bewaarPlekNu, 400);
+}, { passive: true });
+window.addEventListener('pagehide', bewaarPlekNu);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && bewaarPlekNu());
+
 // --- Route ---
 async function route() {
   const h = location.hash;
+  bewaar('laatstePagina', h || '#/');
   const lezen = h.match(/^#\/lees\/([0-9A-Z]{3})\/(\d+)$/);
   const boek = h.match(/^#\/boek\/([0-9A-Z]{3})$/);
   document.body.classList.toggle('lezen', Boolean(lezen));
@@ -670,6 +705,13 @@ async function route() {
 }
 startOpmaak();
 window.addEventListener('hashchange', route);
+// Open je de app opnieuw (zonder adres erachter), dan ga je naar de pagina waar je was.
+{
+  const laatst = lees('laatstePagina');
+  if ((!location.hash || location.hash === '#') && typeof laatst === 'string' && /^#\/[\w/]*$/.test(laatst) && laatst !== '#/') {
+    history.replaceState(null, '', laatst);
+  }
+}
 route();
 
 if ('serviceWorker' in navigator) {
