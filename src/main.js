@@ -173,7 +173,14 @@ function wanneerGelezen(iso) {
 }
 
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
+const SORTERINGEN = [
+  ['bijbel', 'In Bijbelvolgorde'],
+  ['alfabet', 'Van A tot Z'],
+  ['laatst', 'Laatst gelezen'],
+];
 async function toonStart(kies = {}) {
+  // Na een keuze op de pagina zelf schuift niets opnieuw in beeld.
+  app.classList.toggle('stil', Boolean(kies.stil));
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
   const aantallen = await hoofdstukAantallen();
@@ -220,18 +227,37 @@ async function toonStart(kies = {}) {
       <button data-t="ot" aria-pressed="${testament === 'ot'}">Oude Testament</button>
       <button data-t="nt" aria-pressed="${testament === 'nt'}">Nieuwe Testament</button>
     </nav>
-    <div class="sorteer"><span class="sorteer-kop">Boeken</span><button class="sorteer-knop" data-volgende="${{ bijbel: 'alfabet', alfabet: 'laatst', laatst: 'bijbel' }[sortering]}" aria-label="Volgorde wijzigen">${{ bijbel: 'In Bijbelvolgorde', alfabet: 'Van A tot Z', laatst: 'Laatst gelezen' }[sortering]} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button></div>
+    <div class="sorteer"><span class="sorteer-kop">Boeken</span><div class="sorteer-plek"><button class="sorteer-knop" aria-haspopup="true" aria-expanded="false">${SORTERINGEN.find(([id]) => id === sortering)[1]} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button><div class="sorteer-menu" role="menu" hidden>${SORTERINGEN.map(([id, naam]) => `<button role="menuitemradio" aria-checked="${id === sortering}" data-sortering="${id}"><span>${naam}</span><b aria-hidden="true">${id === sortering ? '✓' : ''}</b></button>`).join('')}</div></div></div>
     <div class="tegels" data-deel="ot"${testament === 'ot' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(0, nt))}</div>
     <div class="tegels" data-deel="nt"${testament === 'nt' ? '' : ' hidden'}>${tegelsHtml(boeken.slice(nt))}</div>
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
   koppelPlanKaart();
 
-  app.querySelectorAll('[data-volgende]').forEach((k) =>
+  // Volgorde van de boeken: een klein menu met de drie keuzes.
+  const sKnop = app.querySelector('.sorteer-knop');
+  const sMenu = app.querySelector('.sorteer-menu');
+  const sluitMenu = () => {
+    sMenu.hidden = true;
+    sKnop.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', buitenMenu, true);
+  };
+  const buitenMenu = (e) => {
+    if (!e.target.closest('.sorteer-plek')) sluitMenu();
+  };
+  sKnop.addEventListener('click', () => {
+    if (!sMenu.hidden) return sluitMenu();
+    sMenu.hidden = false;
+    sKnop.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', buitenMenu, true);
+  });
+  sMenu.querySelectorAll('[data-sortering]').forEach((k) =>
     k.addEventListener('click', () => {
-      bewaar('sortering', k.dataset.volgende);
+      sluitMenu();
+      if (k.dataset.sortering === sortering) return;
+      bewaar('sortering', k.dataset.sortering);
       const y = window.scrollY;
-      toonStart({ testament }).then(() => window.scrollTo(0, y));
+      toonStart({ testament, stil: true }).then(() => window.scrollTo(0, y));
     })
   );
   app.querySelectorAll('[data-t]').forEach((k) =>
