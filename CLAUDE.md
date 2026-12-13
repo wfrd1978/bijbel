@@ -6,7 +6,9 @@ Lees dit bestand en `SPEC.md` aan het begin van elke sessie.
 
 Een aparte, rustige Bijbellezer voor de iPad van de eigenaar, met eigen aantekeningen.
 Adres: https://wfrd1978.github.io/bijbel/. Gebouwd vanuit het Bijbeldeel van de boeken-app
-'Uitgelezen' (repository `boeken-app`). Geen leesrooster, geen podcast, geen statistieken.
+'Uitgelezen' (repository `boeken-app`). Sinds 13 dec met het leesplan 'De Bijbel in twee jaar' (op verzoek),
+zonder podcast en statistieken. De voortgang wordt niet uitgewisseld met Uitgelezen: de eigenaar houdt
+zelf bij waar hij is ('Ik ben bij dag N').
 De eigenaar is geen programmeur: eenvoud gaat boven features.
 
 ## Werkafspraken
@@ -40,6 +42,7 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | 3b | ~~Twee of drie vertalingen naast elkaar lezen, door aanvinken in het vertalingvenster~~ — getest en goed (13 dec) |
 | 3c | ~~Verder waar je was: na het openen van de app dezelfde pagina en hetzelfde vers~~ — getest en goed (13 dec) |
 | 3d | ~~Volgorde van de boeken: Bijbel, A–Z of Laatst gelezen~~ — getest en goed (13 dec) |
+| 3e | Leesplan De Bijbel in twee jaar: kaartje op de startpagina, afvinken in de lezer, pagina Leesplan met 'Ik ben bij dag N' — ter test (13 dec) |
 | 4 | Aantekeningen delen en ophalen (samenvoegen) tussen deze app en Uitgelezen op de iPhone; in Uitgelezen eerst een backup |
 | 5 | Backup van de hele app (aantekeningen en voorkeuren; de Bijbeltekst niet) |
 

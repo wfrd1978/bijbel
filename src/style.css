@@ -339,3 +339,51 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 .sorteer { display: flex; gap: 8px; margin: -6px auto 16px; flex-wrap: wrap; }
 .sorteer button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--lijn); background: transparent; color: var(--tekst, inherit); font-size: 15px; font-weight: 600; cursor: pointer; }
 .sorteer button[aria-pressed="true"] { background: var(--accent-zacht); border-color: var(--accent); color: var(--accent); }
+
+/* --- Leesplan --- */
+.plan-kaart { background: var(--accent); color: var(--bg); border-radius: 18px; padding: 18px 20px 14px !important; margin-bottom: 16px; }
+.plan-kop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.plan-titel { display: flex; flex-direction: column; }
+.plan-titel small { font-size: 14px; opacity: 0.8; }
+.plan-titel strong { font-size: 22px; }
+.plan-titel strong span { font-weight: 500; opacity: 0.75; font-size: 17px; }
+.plan-knopje { flex: none; padding: 8px 16px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--bg) 45%, transparent); color: inherit; text-decoration: none; font-weight: 600; font-size: 15px; }
+.plan-balk { height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); margin: 12px 0 14px; overflow: hidden; }
+.plan-balk i { display: block; height: 100%; background: var(--goud); border-radius: 3px; min-width: 3px; }
+.plan-delen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan-deel { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 12%, transparent); color: inherit; text-decoration: none; }
+.plan-deel small { grid-column: 1; font-size: 13px; opacity: 0.8; }
+.plan-deel strong { grid-column: 1; font-size: 18px; }
+.plan-deel b { grid-column: 2; grid-row: 1 / span 2; font-size: 22px; }
+.plan-deel.af b { color: var(--goud); }
+.plan-deel.af strong { opacity: 0.7; }
+.plan-alles { color: inherit !important; opacity: 0.85; margin-top: 8px; font-size: 14px; }
+.plan-klein { display: flex; align-items: center; gap: 14px; padding: 12px 16px !important; }
+.plan-klein .plan-titel { flex: 1; }
+.plan-klein .plan-titel strong { font-size: 18px; }
+.plan-vink { width: 34px; height: 34px; border-radius: 50%; background: var(--goud); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+.plan-morgen { color: inherit; text-decoration: none; font-weight: 600; font-size: 15px; }
+@media (max-width: 600px) { .plan-delen { grid-template-columns: 1fr; } .plan-morgen { display: none; } }
+.plan-eind { max-width: 720px !important; margin: 8px auto 18px; padding: 18px 20px !important; border-radius: 16px; border: 2px solid var(--goud); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.plan-eind small { color: var(--zacht); font-size: 14px; font-weight: 600; }
+.plan-eind p { margin: 0; font-weight: 600; }
+.plan-eind .knop { text-decoration: none; }
+.plan-overzicht p { margin: 0 0 8px; }
+.plan-cijfer strong { font-size: 28px; }
+.plan-overzicht .plan-balk { background: var(--vlak); }
+.plan-zet { display: flex; align-items: center; gap: 10px; margin: 6px 0 18px; flex-wrap: wrap; }
+.plan-zet input { width: 90px; height: 44px; border-radius: 10px; border: 1px solid var(--lijn); background: var(--vlak); color: inherit; font-size: 17px; padding: 0 10px; }
+.plan-blader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.plan-blader button:disabled { opacity: 0.3; }
+.plan-blader strong { font-size: 18px; }
+.plan-lijst { padding-bottom: 60px !important; }
+.plan-rij { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--lijn); }
+.plan-rij > div { display: flex; flex-direction: column; }
+.plan-rij strong { font-size: 15px; color: var(--zacht); }
+.plan-rij span { font-size: 17px; }
+.plan-rij a { color: inherit; text-decoration: none; }
+.plan-rij.nu strong { color: var(--goud); }
+.plan-rij.af span { color: var(--zacht); }
+.plan-rond { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--lijn); background: transparent; color: var(--bg); font-weight: 800; cursor: pointer; }
+.plan-rij.nu .plan-rond { border-color: var(--goud); }
+.plan-rij.af .plan-rond { background: var(--accent); border-color: var(--accent); }

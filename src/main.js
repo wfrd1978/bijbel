@@ -8,6 +8,7 @@ import { opmaakHtml, startOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
+import { haalRooster, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
@@ -184,6 +185,7 @@ async function toonStart(kies = {}) {
       <h1>Bijbel</h1>
       <div class="kop-rechts">${await vertalingKnop(info)}<a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Vertalingen en instellingen">${TANDWIEL}</a></div>
     </header>
+    <div id="plan-vak"></div>
     ${
       plek && aantallen[plek.code]
         ? `<a class="verder" href="#/lees/${plek.code}/${plek.hoofdstuk}"><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
@@ -208,6 +210,7 @@ async function toonStart(kies = {}) {
     if (!(await kiesVertalingVenster())) return;
     toonStart();
   });
+  vulPlanKaart(info);
   app.querySelectorAll('[data-sorteer]').forEach((k) =>
     k.addEventListener('click', () => {
       bewaar('sortering', k.dataset.sorteer);
@@ -384,7 +387,9 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   // Was je in dit hoofdstuk gebleven, dan ga je verder bij het vers dat bovenaan stond.
   const oud = lees('leesplek');
   const zelfde = oud?.code === code && oud?.hoofdstuk === nr;
-  const terugNaar = !houdScroll && zelfde ? oud.vers : null;
+  const spring = springVers;
+  springVers = null;
+  const terugNaar = houdScroll ? null : spring || (zelfde ? oud.vers : null);
   bewaar('gelezenOp', { ...(lees('gelezenOp', {}) || {}), [code]: new Date().toISOString() });
   bewaar('leesplek', { code, hoofdstuk: nr, ...(zelfde && oud.vers ? { vers: oud.vers } : {}) });
   // Naast elkaar: het hoofdstuk uit elke gekozen vertaling, per vers in rijen.
@@ -399,6 +404,8 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
   const naar = (x) => (x ? `#/lees/${x.code}/${x.hoofdstuk}` : '');
+  const plan = await planInLezer(code, nr, info.telling);
+  const planHtml = plan ? planEindHtml(plan, info.telling) : '';
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
     <header class="kop lezer-kop">
@@ -421,6 +428,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
         }
       </aside>
     </div>
+    ${planHtml}
     <nav class="blader" aria-label="Bladeren">
       ${vorige ? `<a class="blader-vorig" href="${naar(vorige)}"><span>Vorig</span><strong>${veilig(vorige.boek)} ${vorige.hoofdstuk}</strong></a>` : '<span></span>'}
       ${volgende ? `<a class="blader-volgend" href="${naar(volgende)}"><span>Volgend</span><strong>${veilig(volgende.boek)} ${volgende.hoofdstuk}</strong></a>` : '<span></span>'}
@@ -433,6 +441,14 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     </div>`;
   window.scrollTo(0, houdScroll ? y : 0);
   if (terugNaar) naarVers(terugNaar);
+  app.querySelector('[data-plan-af]')?.addEventListener('click', async (ev) => {
+    const { e, p } = plan;
+    const v = await markeer(e.d, [p.soort]);
+    const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
+    if (ander) return gaNaarGedeelte(e[ander], info.telling);
+    melding(`Dag ${e.d} gelezen.`);
+    location.hash = '#/';
+  });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
 
   // Verzen met een aantekening: gouden stippellijn.
@@ -685,6 +701,164 @@ async function toonVertalingen() {
   koppelInladen(toonVertalingen);
 }
 
+// --- Leesplan: De Bijbel in twee jaar ---
+// Een link naar een gedeelte opent het eerste hoofdstuk; bij een bereik ('Handelingen 8: 26-40')
+// springt de lezer naar het eerste vers.
+let springVers = null;
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[data-vers]');
+  if (a) springVers = a.dataset.vers || null;
+});
+function gedeelteLink(gedeelte, telling) {
+  const s = stukken(gedeelte, telling)[0];
+  if (!s) return { href: '#/', vers: '' };
+  return { href: `#/lees/${s.code}/${s.hoofdstuk}`, vers: s.verzen ? s.verzen.split('-')[0] : '' };
+}
+function gaNaarGedeelte(gedeelte, telling) {
+  const { href, vers } = gedeelteLink(gedeelte, telling);
+  springVers = vers || null;
+  location.hash = href;
+}
+const gedeelteA = (gedeelte, telling, inhoud, klas = '') => {
+  const { href, vers } = gedeelteLink(gedeelte, telling);
+  return `<a class="${klas}" href="${href}" data-vers="${veilig(vers)}">${inhoud}</a>`;
+};
+
+// Kaartje bovenaan de startpagina.
+async function vulPlanKaart(info) {
+  const vak = document.getElementById('plan-vak');
+  const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
+  if (!vak?.isConnected || !rooster) return;
+  const nu = huidigeDag(rooster, v);
+  const e = rooster[nu.dag - 1];
+  const t = info.telling;
+  if (nu.klaar) {
+    const morgen = nu.volgende ? rooster[nu.volgende - 1] : null;
+    vak.innerHTML = `
+      <section class="plan-kaart plan-klein">
+        <span class="plan-vink" aria-hidden="true">✓</span>
+        <div class="plan-titel"><strong>Dag ${nu.dag} gelezen</strong><small>${telKlaar(rooster, v)} van ${DAGEN} dagen</small></div>
+        ${morgen ? gedeelteA(morgen.ot || morgen.nt, t, `Morgen dag ${morgen.d} ›`, 'plan-morgen') : ''}
+        <a class="plan-knopje" href="#/leesplan">Leesplan</a>
+      </section>`;
+    return;
+  }
+  vak.innerHTML = `
+    <section class="plan-kaart">
+      <div class="plan-kop">
+        <div class="plan-titel"><small>Bijbel in twee jaar</small><strong>Dag ${nu.dag} <span>van ${DAGEN}</span></strong></div>
+        <a class="plan-knopje" href="#/leesplan">Leesplan ›</a>
+      </div>
+      <div class="plan-balk"><i style="width:${((telKlaar(rooster, v) / DAGEN) * 100).toFixed(1)}%"></i></div>
+      <div class="plan-delen">
+        ${delenVan(e)
+          .map((k) => {
+            const af = deelGelezen(v, e.d, k);
+            return gedeelteA(e[k], t, `<small>${LABEL[k]}</small><strong>${veilig(e[k])}</strong><b aria-hidden="true">${af ? '✓' : '›'}</b>`, `plan-deel${af ? ' af' : ''}`);
+          })
+          .join('')}
+      </div>
+      <button class="link-knop plan-alles">✓ Dag ${nu.dag} gelezen (ergens anders)</button>
+    </section>`;
+  vak.querySelector('.plan-alles').addEventListener('click', async () => {
+    await markeer(e.d, delenVan(e));
+    melding(`Dag ${e.d} gelezen.`);
+    vulPlanKaart(info);
+  });
+}
+
+// In de lezer: hoort dit hoofdstuk bij de dag van nu (of de volgende)?
+async function planInLezer(code, nr, telling) {
+  const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
+  if (!rooster) return null;
+  const nu = huidigeDag(rooster, v);
+  for (const d of [...new Set([nu.dag, nu.volgende])].filter(Boolean)) {
+    const e = rooster[d - 1];
+    const p = inPlan(e, code, nr, telling);
+    if (p) return { e, p, v };
+  }
+  return null;
+}
+function planEindHtml({ e, p, v }, telling) {
+  if (!p.laatste) return '';
+  const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
+  if (deelGelezen(v, e.d, p.soort)) {
+    return `<section class="plan-eind"><small>Leesplan · Dag ${e.d}</small><p>✓ ${LABEL[p.soort]} gelezen</p>
+      ${ander ? gedeelteA(e[ander], telling, `Verder met ${veilig(e[ander])} ›`, 'knop') : ''}</section>`;
+  }
+  return `<section class="plan-eind"><small>Leesplan · Dag ${e.d} · ${LABEL[p.soort]}</small>
+    <button class="knop" data-plan-af>${ander ? `Gelezen, verder met ${veilig(e[ander])}` : `Voltooi dag ${e.d}`}</button></section>`;
+}
+
+// Pagina Leesplan: alle dagen per dertig, afvinken, en 'Ik ben bij dag …'.
+async function toonLeesplan() {
+  const info = await bijbelInfo();
+  const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
+  if (!rooster) {
+    app.innerHTML = `<header class="kop"><a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
+    return;
+  }
+  const t = info?.telling;
+  const nu = huidigeDag(rooster, v);
+  const klaar = telKlaar(rooster, v);
+  const blokken = Math.ceil(DAGEN / 30);
+  const blok = Math.min(blokken - 1, Math.max(0, toonLeesplan.blok ?? Math.floor((nu.dag - 1) / 30)));
+  toonLeesplan.blok = blok;
+  const van = blok * 30 + 1;
+  const tot = Math.min(DAGEN, van + 29);
+  const rij = (e) => {
+    const af = dagKlaar(v, e);
+    return `<div class="plan-rij${af ? ' af' : ''}${e.d === nu.dag ? ' nu' : ''}">
+      <button class="plan-rond" data-dag="${e.d}" aria-pressed="${af}" aria-label="Dag ${e.d} ${af ? 'gelezen' : 'nog niet gelezen'}">${af ? '✓' : ''}</button>
+      <div><strong>Dag ${e.d}</strong><span>${delenVan(e)
+        .map((k) => gedeelteA(e[k], t, `${veilig(e[k])}${deelGelezen(v, e.d, k) && !af ? ' ✓' : ''}`))
+        .join(' · ')}</span></div>
+    </div>`;
+  };
+  app.innerHTML = `
+    <header class="kop">
+      <a class="rond-knop" href="#/" aria-label="Terug">${PIJL_TERUG}</a>
+      <h1>Leesplan</h1>
+    </header>
+    <section class="plan-overzicht">
+      <p class="zacht">De Bijbel in twee jaar · elke dag een gedeelte uit het Oude en het Nieuwe Testament.</p>
+      <p class="plan-cijfer"><strong>${klaar}</strong> van ${DAGEN} dagen gelezen</p>
+      <div class="plan-balk"><i style="width:${((klaar / DAGEN) * 100).toFixed(1)}%"></i></div>
+      <form class="plan-zet"><label for="plan-dag">Ik ben bij dag</label><input id="plan-dag" type="number" inputmode="numeric" min="1" max="${DAGEN}" value="${nu.klaar && nu.volgende ? nu.volgende : nu.dag}" /><button class="knop">Zet</button></form>
+    </section>
+    <nav class="plan-blader">
+      <button class="rond-knop" data-blok="-1" ${blok === 0 ? 'disabled' : ''} aria-label="Vorige dertig dagen">‹</button>
+      <strong>Dag ${van}–${tot}</strong>
+      <button class="rond-knop" data-blok="1" ${blok === blokken - 1 ? 'disabled' : ''} aria-label="Volgende dertig dagen">›</button>
+    </nav>
+    <div class="plan-lijst">${rooster.slice(van - 1, tot).map(rij).join('')}</div>`;
+  app.querySelectorAll('[data-blok]').forEach((k) =>
+    k.addEventListener('click', () => {
+      toonLeesplan.blok = blok + Number(k.dataset.blok);
+      toonLeesplan();
+    })
+  );
+  app.querySelectorAll('.plan-rond').forEach((k) =>
+    k.addEventListener('click', async () => {
+      const e = rooster[Number(k.dataset.dag) - 1];
+      await markeer(e.d, delenVan(e), !dagKlaar(await planVoortgang(), e));
+      const y = window.scrollY;
+      await toonLeesplan();
+      window.scrollTo(0, y);
+    })
+  );
+  app.querySelector('.plan-zet').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const n = Number(app.querySelector('#plan-dag').value);
+    if (!Number.isInteger(n) || n < 1 || n > DAGEN) return melding(`Kies een dag van 1 tot ${DAGEN}.`);
+    if (!confirm(n === 1 ? 'Alle dagen worden weer ongelezen. Doorgaan?' : `Dag 1 tot en met ${n - 1} worden gelezen, dag ${n} en verder nog niet. Doorgaan?`)) return;
+    await zetDag(n);
+    toonLeesplan.blok = Math.floor((n - 1) / 30);
+    melding(`Je bent bij dag ${n}.`);
+    toonLeesplan();
+  });
+}
+
 // --- Verder waar je was ---
 // Bij lezen: onthoud welk vers bovenaan staat (net onder de kop), zodat je na het openen
 // van de app op dezelfde plek verdergaat. Ook de laatste pagina wordt onthouden.
@@ -736,6 +910,7 @@ async function route() {
     else if (boek) await toonBoek(boek[1]);
     else if (h === '#/vertalingen') await toonVertalingen();
     else if (h === '#/aantekeningen') await toonAantekeningen();
+    else if (h === '#/leesplan') await toonLeesplan();
     else await toonStart();
   } catch (fout) {
     app.innerHTML = `<div class="welkom"><h1>Er ging iets mis</h1><p class="zacht">${veilig(fout?.message || fout)}</p><p><a href="#/">Opnieuw</a></p></div>`;
