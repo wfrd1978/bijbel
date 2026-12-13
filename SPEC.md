@@ -14,4 +14,4 @@ Rustige Bijbellezer voor de iPad, als webapp op het beginscherm (PWA), online vi
 
 | Datum | Wat |
 |-------|-----|
-| 2026-12-13 | Stap 1: lege app met logo (groen, crèmekleurig boek met kruis en gouden legger), uitleg 'Zet op beginscherm' in Safari, versie onderaan |
+| 2026-12-13 | Stap 1: lege app met logo (groen, crèmekleurig boek met kruis en gouden legger), uitleg 'Zet op beginscherm' in Safari, versie onderaan — getest en goed |
