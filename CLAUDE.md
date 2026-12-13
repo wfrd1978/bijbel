@@ -21,8 +21,9 @@ De eigenaar is geen programmeur: eenvoud gaat boven features.
 6. **Spec bijhouden** in `SPEC.md`, in dezelfde commit.
 7. **Geen metadata onder antwoorden.**
 8. **Anoniem committen.** De repository is openbaar. Commits altijd als `boeken-app <345948944+wfrd1978@users.noreply.github.com>`. Geen namen, mailadressen of persoonlijke gegevens in de code of de bestanden.
-9. Geen betaalde diensten of API-sleutels zonder expliciete toestemming.
-10. **Auteursrecht.** Bijbelteksten en epub-bestanden komen nooit in de repository (de epubs bevatten bovendien een watermerk met de naam van de eigenaar). De tekst staat alleen op het apparaat. Tests gebruiken verzonnen tekst.
+9. **Direct online.** Sinds 13 dec mag elke kleine stap direct op `main` (en dus online) zodra de tests slagen; niet eerst vragen. Wel melden wat er online staat en hoe hij het test.
+10. Geen betaalde diensten of API-sleutels zonder expliciete toestemming.
+11. **Auteursrecht.** Bijbelteksten en epub-bestanden komen nooit in de repository (de epubs bevatten bovendien een watermerk met de naam van de eigenaar). De tekst staat alleen op het apparaat. Tests gebruiken verzonnen tekst.
 
 ## Samenwonen met Uitgelezen en Boeken
 
