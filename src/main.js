@@ -16,6 +16,8 @@ import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijde
 // Het leesplan 'De Bijbel in twee jaar' staat uit (op verzoek, 13 dec). De code en de voortgang
 // blijven bewaard; zet dit op true om het terug te halen. Zie 'Leesplan (uitgezet)' in SPEC.md.
 const LEESPLAN = false;
+// De backup (stap 5) is gebouwd maar staat nog uit tot de eigenaar hem wil; zet op true om hem te tonen.
+const BACKUP = false;
 const app = document.getElementById('app');
 
 // Draait de app vanaf het beginscherm (en niet in Safari)?
@@ -679,7 +681,9 @@ async function toonVertalingen() {
           .join('')}
       </div>
     </section>
-    <section class="blok">
+    ${
+      BACKUP
+        ? `<section class="blok">
       <h2>Backup</h2>
       <p class="zacht klein">Je aantekeningen en voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
       <div class="backup-knoppen">
@@ -687,9 +691,11 @@ async function toonVertalingen() {
         <label class="knop omlijnd">Zet backup terug<input type="file" id="backup-kies" accept=".json,application/json" hidden /></label>
       </div>
       <p class="zacht klein">${backupDatum()}</p>
-    </section>
+    </section>`
+        : ''
+    }
     <p class="versie">Versie ${__VERSIE__}</p>`;
-  koppelBackup();
+  if (BACKUP) koppelBackup();
   app.querySelectorAll('.vertaling-kies').forEach((k) =>
     k.addEventListener('click', () => {
       kiesVertaling(k.dataset.id);

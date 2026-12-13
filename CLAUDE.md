@@ -44,11 +44,11 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | 3d | ~~Volgorde van de boeken: Bijbel, A–Z of Laatst gelezen~~ — getest en goed (13 dec) |
 | 3e | ~~Leesplan De Bijbel in twee jaar: knop Leesplan bovenaan de startpagina (geen kaartje meer), afvinken in de lezer, pagina Leesplan die opent bij de laatst afgevinkte dag, met 'Ik ben bij dag N'~~ — getest en goed, daarna uitgezet (13 dec) |
 | 4 | Aantekeningen delen en ophalen (samenvoegen) tussen deze app en Uitgelezen op de iPhone; in Uitgelezen eerst een backup |
-| 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen — gebouwd, staat alleen op de werkbranch: nog niet online (wacht op 'zet maar op main') |
+| 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen — gebouwd, maar uitgezet (`BACKUP = false` in `src/main.js`) tot de eigenaar hem wil |
 
 ## Backup (stap 5): stand en gedachten
 
-Gebouwd in `src/backup.js`, nog niet op `main` gezet: de eigenaar wil het nog even laten liggen.
+Gebouwd in `src/backup.js`, online maar onzichtbaar (`BACKUP = false`): de eigenaar wil het nog even laten liggen.
 Keuzes: één JSON-bestand (`soort: 'bijbel-backup'`) via het deelmenu; terugzetten voegt altijd samen,
 nooit overschrijven (dezelfde regels als stap 4, zodat `voegAantekeningenSamen` daar hergebruikt kan
 worden). Alleen voorkeuren worden vervangen. De leesplanvoortgang gaat mee, ook nu het leesplan uit
