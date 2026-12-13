@@ -721,11 +721,8 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 @media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .os-naam { color: var(--tekst); } }
 :root[data-thema="donker"] .os-naam, :root[data-thema="donker"] .merk-woord { color: var(--tekst); }
 
-/* Startpagina: begroeting, rustige kaarten, één knop voor de volgorde. */
-.groet { margin: 2px auto 16px; font-size: 17px; font-weight: 600; color: var(--tekst); }
-.groet span { font-weight: 400; color: var(--zacht); }
-main > .kop + .groet, main > .groet, main > #sprong, main > .bijbel-kaart, main > .verder, main > .schakelaar, main > .sorteer, main > .tegels { animation: binnen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-main > .groet { animation-delay: 0.04s; }
+/* Startpagina: rustige kaarten, één knop voor de volgorde. */
+main > #sprong, main > .bijbel-kaart, main > .verder, main > .schakelaar, main > .sorteer, main > .tegels { animation: binnen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 main > .bijbel-kaart { animation-delay: 0.08s; }
 main > .verder { animation-delay: 0.12s; }
 main > .schakelaar { animation-delay: 0.16s; }

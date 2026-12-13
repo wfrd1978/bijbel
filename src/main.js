@@ -172,13 +172,6 @@ function wanneerGelezen(iso) {
   return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 }
 
-// Een rustige begroeting boven op de startpagina: het moment van de dag en de datum.
-function groet(nu = new Date()) {
-  const u = nu.getHours();
-  const deel = u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond';
-  return `${deel} <span>· ${veilig(nu.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>`;
-}
-
 // --- Startpagina: verder lezen, zoeken, Oude en Nieuwe Testament ---
 async function toonStart(kies = {}) {
   const info = await bijbelInfo();
@@ -215,7 +208,6 @@ async function toonStart(kies = {}) {
       <h1 class="merk"><img class="merk-logo" src="icons/logo.svg" alt="" width="40" height="40" /><span class="merk-woord">Bijbel</span></h1>
       <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button><a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
-    <p class="groet">${groet()}</p>
     <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
     <div id="sprong"></div>
     ${await planKaart(info)}
