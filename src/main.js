@@ -48,6 +48,7 @@ const PIJL_TERUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8
 const PIJL_OM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
 const TANDWIEL =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.9L4.2 8.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+const HUIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>';
 const POTLOOD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
@@ -423,6 +424,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   app.innerHTML = `
     <header class="kop lezer-kop">
       <a class="rond-knop" href="#/boek/${code}" aria-label="Terug naar ${veilig(boekNaam(code))}">${PIJL_TERUG}</a>
+      <a class="rond-knop huis-knop" href="#/" aria-label="Naar het begin: Oude en Nieuwe Testament">${HUIS}</a>
       <h1 class="lezer-titel">${veilig(boekNaam(code))} ${nr}</h1>
       <div class="kop-rechts">
         <button class="rond-knop letter-knop" data-letter="-1" aria-label="Kleinere letters"><small>A</small></button>
