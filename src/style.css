@@ -218,6 +218,9 @@ main > *:not(.kop):not(.welkom) { max-width: 920px; margin-left: auto; margin-ri
   background: var(--accent); color: var(--bg); font-weight: 700; font-size: 17px; cursor: pointer; margin: 8px 0;
 }
 .welkom .knop { margin-top: 16px; }
+button.knop { border: 0; font-family: inherit; }
+.knop.omlijnd { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+.backup-knoppen { display: flex; flex-wrap: wrap; gap: 12px; }
 .keuzes { display: flex; flex-wrap: wrap; gap: 8px; }
 .keuzes button { height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--lijn); background: transparent; cursor: pointer; }
 .keuzes button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }

@@ -9,6 +9,7 @@ import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
 import { haalRooster, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
+import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
@@ -675,7 +676,17 @@ async function toonVertalingen() {
           .join('')}
       </div>
     </section>
+    <section class="blok">
+      <h2>Backup</h2>
+      <p class="zacht klein">Je aantekeningen, het leesplan en je voorkeuren in één bestand. Bewaar het bijvoorbeeld in iCloud Drive. De Bijbeltekst gaat er niet in.</p>
+      <div class="backup-knoppen">
+        <button class="knop" id="maak-backup">Maak backup</button>
+        <label class="knop omlijnd">Zet backup terug<input type="file" id="backup-kies" accept=".json,application/json" hidden /></label>
+      </div>
+      <p class="zacht klein">${backupDatum()}</p>
+    </section>
     <p class="versie">Versie ${__VERSIE__}</p>`;
+  koppelBackup();
   app.querySelectorAll('.vertaling-kies').forEach((k) =>
     k.addEventListener('click', () => {
       kiesVertaling(k.dataset.id);
@@ -699,6 +710,59 @@ async function toonVertalingen() {
     })
   );
   koppelInladen(toonVertalingen);
+}
+
+// --- Backup: maken via het deelmenu, terugzetten door samen te voegen ---
+function backupDatum() {
+  const op = lees('laatsteBackup');
+  if (!op) return 'Nog geen backup gemaakt op deze iPad.';
+  const d = new Date(op);
+  return `Laatste backup: ${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.`;
+}
+
+function koppelBackup() {
+  app.querySelector('#maak-backup').addEventListener('click', async () => {
+    const { naam, tekst } = await maakBackup();
+    const bestand = new File([tekst], naam, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [bestand] })) {
+        await navigator.share({ files: [bestand], title: naam });
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(bestand);
+        a.download = naam;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+    } catch (fout) {
+      if (fout?.name === 'AbortError') return melding('Geen backup gemaakt.');
+      return melding(`Dat lukte niet: ${fout?.message || 'onbekende fout'}`);
+    }
+    bewaar('laatsteBackup', new Date().toISOString());
+    melding('Backup gemaakt.');
+    toonVertalingen();
+  });
+  const invoer = app.querySelector('#backup-kies');
+  invoer.addEventListener('change', async () => {
+    const bestand = invoer.files?.[0];
+    invoer.value = '';
+    if (!bestand) return;
+    let b;
+    try {
+      b = leesBackup(await bestand.text());
+    } catch (fout) {
+      return melding(fout.message);
+    }
+    const van = b.gemaakt ? ` van ${new Date(b.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
+    const vraag =
+      `Backup${van} terugzetten? Er staan ${b.aantekeningen.length} aantekeningen in.\n\n` +
+      'Wat nu op deze iPad staat blijft staan: aantekeningen uit de backup komen erbij, bij dezelfde aantekening blijft de nieuwste. Gelezen dagen van het leesplan komen erbij. Je voorkeuren worden die uit de backup.';
+    if (!confirm(vraag)) return;
+    const { erbij, totaal } = await zetBackupTerug(b);
+    window.bijbelThema?.toepassen();
+    melding(`Teruggezet: ${erbij} aantekening${erbij === 1 ? '' : 'en'} erbij, nu ${totaal} in totaal.`);
+    toonVertalingen();
+  });
 }
 
 // --- Leesplan: De Bijbel in twee jaar ---
