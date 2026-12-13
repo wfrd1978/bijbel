@@ -11,7 +11,7 @@ import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } fro
 import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug, leesUitgelezen, zetUitgelezenTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
-import { maakBijbelkaart, ACHTERGRONDEN } from './bijbelkaart.js';
+import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
@@ -411,6 +411,7 @@ async function deelAantekening(a) {
   const tekst = [vers ? `‘${vers}’` : '', `${plek}${vertaling ? ` (${vertaling})` : ''}`, notitie].filter(Boolean).join('\n\n');
   const bewaard = lees('achtergrond');
   let keuze = ACHTERGRONDEN.some((x) => x.id === bewaard) ? bewaard : 'sterren';
+  const opmaak = { ...STANDAARD_OPMAAK, ...(lees('deelOpmaak') ?? {}) };
   document.querySelectorAll('.deel-laag').forEach((l) => l.remove());
   document.body.insertAdjacentHTML(
     'beforeend',
@@ -418,10 +419,33 @@ async function deelAantekening(a) {
        <div class="deel-blad">
          <div class="dl-kop"><h2>Aantekening delen</h2><button class="link-knop" data-dl="sluit">Sluiten</button></div>
          <div class="deelkaart-vak"><p class="zacht">Kaart maken…</p></div>
-         <div class="achtergrond-keuze" role="radiogroup" aria-label="Achtergrond">${ACHTERGRONDEN.map(
-           (k) => `<button class="ak-staal${k.id === keuze ? ' gekozen' : ''}" role="radio" aria-checked="${k.id === keuze}" data-keuze="${k.id}" aria-label="${veilig(k.naam)}" style="background:${k.staal}"></button>`
-         ).join('')}</div>
-         <p class="zacht klein ak-naam">${veilig(ACHTERGRONDEN.find((k) => k.id === keuze)?.naam ?? '')}</p>
+         <div class="keuzes dl-tabs" role="tablist">
+           <button data-tab="achtergrond" aria-pressed="true">Achtergrond</button>
+           <button data-tab="letter" aria-pressed="false">Letter</button>
+           <button data-tab="opmaak" aria-pressed="false">Opmaak</button>
+         </div>
+         <div class="dl-paneel" data-paneel="achtergrond">
+           ${[['natuur', 'Natuur'], ['rustig', 'Rustig']]
+             .map(
+               ([groep, titel]) => `<p class="dl-groep">${titel}</p><div class="achtergrond-keuze" role="radiogroup" aria-label="${titel}">${ACHTERGRONDEN.filter((k) => k.groep === groep)
+                 .map((k) => `<button class="ak-staal${k.id === keuze ? ' gekozen' : ''}" role="radio" aria-checked="${k.id === keuze}" data-keuze="${k.id}" aria-label="${veilig(k.naam)}" style="background:${k.staal}"></button>`)
+                 .join('')}</div>`
+             )
+             .join('')}
+           <p class="zacht klein ak-naam">${veilig(ACHTERGRONDEN.find((k) => k.id === keuze)?.naam ?? '')}</p>
+         </div>
+         <div class="dl-paneel" data-paneel="letter" hidden>
+           <div class="dl-letters">${LETTERS.map((l) => `<button class="dl-letter${l.id === opmaak.letter ? ' gekozen' : ''}" data-letter="${l.id}" aria-pressed="${l.id === opmaak.letter}"><span style="${l.voorbeeld}">Psalm 23</span><small>${l.naam}</small></button>`).join('')}</div>
+         </div>
+         <div class="dl-paneel" data-paneel="opmaak" hidden>
+           <p class="dl-groep">Uitlijnen</p>
+           <div class="keuzes" role="group">${[['midden', 'Midden'], ['links', 'Links']].map(([id, n]) => `<button data-uitlijn="${id}" aria-pressed="${opmaak.uitlijn === id}">${n}</button>`).join('')}</div>
+           <p class="dl-groep">Plaats van het vers</p>
+           <div class="keuzes" role="group">${[['boven', 'Boven'], ['midden', 'Midden']].map(([id, n]) => `<button data-plaats="${id}" aria-pressed="${opmaak.plaats === id}">${n}</button>`).join('')}</div>
+           <p class="dl-groep">Grootte van het vers</p>
+           <div class="keuzes" role="group">${[['klein', 'Klein'], ['normaal', 'Normaal'], ['groot', 'Groot']].map(([id, n]) => `<button data-grootte="${id}" aria-pressed="${opmaak.grootte === id}">${n}</button>`).join('')}</div>
+           <label class="schakel-rij dl-schakel"><span><strong>Aantekening op de kaart</strong><small>Uit: alleen het vers.</small></span><input type="checkbox" class="schakel" data-notitie${opmaak.notitie ? ' checked' : ''} /></label>
+         </div>
          <button class="knop deel-knop" data-dl="beeld" disabled>Deel als afbeelding</button>
          <p class="zacht klein deel-uitleg">Valt de tekst weg bij de afbeelding? Plak hem dan zelf: hij staat op het klembord.</p>
          <button class="knop omlijnd deel-knop" data-dl="tekst">Deel als tekst, met afbeelding</button>
@@ -439,7 +463,7 @@ async function deelAantekening(a) {
   const maakNu = () => {
     const deze = ++beurt;
     laag.querySelector('[data-dl="beeld"]').disabled = true;
-    maakBijbelkaart({ plek, vers, notitie: a.tekst, vertaling, achtergrond: keuze })
+    maakBijbelkaart({ plek, vers, notitie: a.tekst, vertaling, achtergrond: keuze, opmaak })
       .then((blob) => {
         if (!laag.isConnected || deze !== beurt) return;
         bestand = new File([blob], `${plek.replace(/[^\w]+/g, '-').toLowerCase()}.jpg`, { type: 'image/jpeg' });
@@ -453,6 +477,11 @@ async function deelAantekening(a) {
       });
   };
   maakNu();
+  laag.querySelector('[data-notitie]').addEventListener('change', (ev) => {
+    opmaak.notitie = ev.currentTarget.checked;
+    bewaar('deelOpmaak', opmaak);
+    maakNu();
+  });
   laag.addEventListener('click', async (e) => {
     if (e.target === laag) return sluit();
     const staal = e.target.closest('[data-keuze]');
@@ -464,6 +493,25 @@ async function deelAantekening(a) {
         x.setAttribute('aria-checked', String(x === staal));
       });
       laag.querySelector('.ak-naam').textContent = ACHTERGRONDEN.find((x) => x.id === keuze)?.naam ?? '';
+      return maakNu();
+    }
+    const tab = e.target.closest('[data-tab]');
+    if (tab) {
+      laag.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === tab)));
+      laag.querySelectorAll('[data-paneel]').forEach((p) => (p.hidden = p.dataset.paneel !== tab.dataset.tab));
+      return;
+    }
+    // Letter en opmaak: kiezen, onthouden en de kaart opnieuw maken.
+    const keus = e.target.closest('[data-letter], [data-uitlijn], [data-grootte], [data-plaats]');
+    if (keus) {
+      const sleutel = ['letter', 'uitlijn', 'grootte', 'plaats'].find((k) => keus.dataset[k]);
+      const attr = `data-${sleutel}`;
+      opmaak[sleutel] = keus.getAttribute(attr);
+      laag.querySelectorAll(`[${attr}]`).forEach((x) => {
+        x.setAttribute('aria-pressed', String(x === keus));
+        x.classList.toggle('gekozen', x === keus && sleutel === 'letter');
+      });
+      bewaar('deelOpmaak', opmaak);
       return maakNu();
     }
     const doe = e.target.closest('[data-dl]')?.dataset.dl;

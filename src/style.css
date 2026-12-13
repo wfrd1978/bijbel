@@ -679,3 +679,20 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
   .bijbel-kaart.voltooid .bk-label { font-size: 9px; letter-spacing: 0.02em; }
   .bijbel-kaart.voltooid .bk-plan { padding: 0 9px; }
 }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 600; font-display: swap; src: url('./fonts/caveat-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Great Vibes'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/great-vibes-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/lora-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Lora'; font-style: italic; font-weight: 500; font-display: swap; src: url('./fonts/lora-latin-500-italic.woff2') format('woff2'); }
+.dl-tabs { justify-content: center; margin: 14px 0 6px; }
+.dl-paneel { min-height: 150px; }
+.dl-groep { margin: 12px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--zacht); text-align: center; }
+.dl-paneel .keuzes { justify-content: center; }
+.dl-letters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.dl-letter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 2px solid var(--lijn); background: var(--papier); color: var(--tekst); cursor: pointer; font: inherit; }
+.dl-letter span { font-size: 26px; line-height: 1.2; white-space: nowrap; }
+.dl-letter small { font-size: 12px; color: var(--zacht); }
+.dl-letter.gekozen { border-color: var(--accent); }
+.dl-schakel { margin-top: 14px; }
+/* Het voorbeeld blijft in beeld terwijl je kiest. */
+.deelkaart-vak { position: sticky; top: -16px; z-index: 2; background: var(--bg); margin: 0 -18px 0; padding: 10px 18px 12px; }
+@media (max-width: 430px) { .deelkaart { max-width: 210px; } .deelkaart-vak { min-height: 0; } }
