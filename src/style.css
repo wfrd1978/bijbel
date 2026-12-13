@@ -378,7 +378,7 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 .plan-rij.laatst { background: color-mix(in srgb, var(--goud) 14%, transparent); border-radius: 12px; padding-left: 10px; padding-right: 10px; margin: 0 -10px; }
 
 /* Groene balken (Verder lezen, Oude/Nieuwe Testament) met dezelfde marge als de rest */
-.verder, .schakelaar, .bijbel-kaart { margin-left: max(24px, calc((100% - 872px) / 2)) !important; margin-right: max(24px, calc((100% - 872px) / 2)) !important; }
+.verder, .schakelaar, .bijbel-kaart, .inst { margin-left: max(24px, calc((100% - 872px) / 2)) !important; margin-right: max(24px, calc((100% - 872px) / 2)) !important; }
 
 /* --- Telefoon (smal scherm) --- */
 @media (max-width: 600px) {
@@ -705,3 +705,100 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
 @media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .merk-woord { color: var(--tekst); } }
 :root[data-thema="donker"] .merk-woord { color: var(--tekst); }
 @media (max-width: 430px) { .merk-logo { width: 34px; height: 34px; border-radius: 9px; } .merk-woord { font-size: 30px; } }
+
+/* ===== Ontwerp 2 (13 dec): fris en modern, groen en goud, veel rust ===== */
+
+/* Opstarten: logo, het woord Bijbel letter voor letter, een gouden lijn en de payoff. */
+.opstart { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: var(--bg); transition: opacity 0.45s ease, visibility 0.45s; }
+.opstart.weg { opacity: 0; visibility: hidden; }
+.os-logo { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 10px 30px rgb(15 61 46 / 0.25); animation: os-logo 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.os-naam { margin: 22px 0 0; font-size: 44px; font-weight: 900; letter-spacing: -0.03em; color: #0f3d2e; display: flex; }
+.os-naam i { font-style: normal; opacity: 0; transform: translateY(10px); animation: os-letter 0.4s ease forwards; animation-delay: calc(0.25s + var(--i) * 0.06s); }
+.os-lijn { display: block; height: 4px; width: 0; margin-top: 10px; border-radius: 2px; background: var(--goud); animation: os-lijn 0.5s 0.7s ease forwards; }
+@keyframes os-logo { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes os-letter { to { opacity: 1; transform: none; } }
+@keyframes os-lijn { to { width: 46px; } }
+@media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .os-naam { color: var(--tekst); } }
+:root[data-thema="donker"] .os-naam, :root[data-thema="donker"] .merk-woord { color: var(--tekst); }
+
+/* Startpagina: begroeting, rustige kaarten, één knop voor de volgorde. */
+.groet { margin: 2px auto 16px; font-size: 17px; font-weight: 600; color: var(--tekst); }
+.groet span { font-weight: 400; color: var(--zacht); }
+main > .kop + .groet, main > .groet, main > #sprong, main > .bijbel-kaart, main > .verder, main > .schakelaar, main > .sorteer, main > .tegels { animation: binnen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+main > .groet { animation-delay: 0.04s; }
+main > .bijbel-kaart { animation-delay: 0.08s; }
+main > .verder { animation-delay: 0.12s; }
+main > .schakelaar { animation-delay: 0.16s; }
+main > .sorteer { animation-delay: 0.19s; }
+main > .tegels { animation-delay: 0.22s; }
+@keyframes binnen { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { main > * { animation: none !important; } }
+
+.verder.verder-licht { flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px 14px 14px !important; border-radius: 18px; background: var(--papier); color: var(--tekst); border: 1px solid var(--papier-rand); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 18px rgb(0 0 0 / 0.04); }
+.verder-licht i { flex: none; width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--accent-zacht); color: var(--accent); }
+.verder-licht i svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.verder-licht span { order: -1; display: none; }
+.verder-licht strong { display: flex; flex-direction: column; font-size: 19px; }
+.verder-licht strong::before { content: 'Verder lezen'; font-size: 12px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--goud); margin-bottom: 2px; }
+.verder-licht::after { display: none; }
+.verder-licht strong { flex: 1; }
+.verder.verder-licht b { position: static; transform: none; width: auto; height: auto; background: none; color: var(--zacht); font-weight: 400; padding: 0; }
+
+.schakelaar { background: var(--vlak); }
+.schakelaar button { color: var(--zacht); transition: background 0.2s, color 0.2s; }
+.schakelaar button[aria-pressed="true"] { background: var(--papier); color: var(--tekst); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+
+.sorteer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px auto 8px; flex-wrap: nowrap; }
+.sorteer-kop { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.sorteer .sorteer-knop { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px 0 12px; border: 0; border-radius: 18px; background: transparent; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sorteer-knop svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.boek-tegel { background: var(--papier); border: 1px solid var(--papier-rand); transition: transform 0.12s; }
+.boek-tegel:active { transform: scale(0.97); }
+
+/* Leesplan-kaart in groen en goud, op elk moment van de dag; alleen het licht verschilt. */
+.bijbel-kaart.ochtend::before { background: linear-gradient(160deg, #134a37 0%, #1d6650 55%, #4f9277 100%); }
+.bijbel-kaart.ochtend::after { background: radial-gradient(circle, rgb(255 222 150 / 0.7), rgb(243 207 107 / 0.18) 45%, transparent 70%); }
+.bijbel-kaart.middag::before { background: linear-gradient(160deg, #0f3d2e 0%, #1a5c47 55%, #3b8a6a 100%); }
+.bijbel-kaart.avond::before { background: linear-gradient(160deg, #0c3426 0%, #164f3d 55%, #2f6f55 100%); }
+.bijbel-kaart.avond::after { background: radial-gradient(circle, rgb(230 180 90 / 0.5), rgb(200 140 60 / 0.14) 45%, transparent 70%); }
+.bijbel-kaart.nacht::before { background: radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 18%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 85% 60%, rgb(255 255 255 / 0.7) 50%, transparent 51%), radial-gradient(1px 1px at 40% 75%, rgb(255 255 255 / 0.6) 50%, transparent 51%), linear-gradient(160deg, #08261b 0%, #0f3a2b 60%, #1a4d3b 100%); }
+.bijbel-kaart { box-shadow: 0 2px 4px rgb(0 0 0 / 0.06), 0 14px 30px rgb(15 61 46 / 0.18); }
+
+/* Uitleg: een beeld per scherm en een korte schuifbeweging. */
+.ul-beeld { width: 104px; height: 104px; margin: 30px 0 0; border-radius: 28px; display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, #134a37, #0f3d2e 55%, #1d6650); box-shadow: 0 12px 30px rgb(15 61 46 / 0.25); position: relative; overflow: hidden; }
+.ul-beeld::after { content: ''; position: absolute; width: 90px; height: 90px; right: -34px; top: -38px; border-radius: 50%; background: radial-gradient(circle, rgb(243 207 107 / 0.45), transparent 70%); }
+.ul-beeld svg { width: 54px; height: 54px; fill: none; stroke: #f3cf6b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+.ul-beeld-0 { background: none; box-shadow: none; overflow: visible; }
+.ul-beeld-0::after { display: none; }
+.ul-beeld-0 img { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 12px 30px rgb(15 61 46 / 0.25); }
+.uitleg h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 24px 0 14px; }
+.ul-lijst li { box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
+.ul-lijst li b { color: var(--accent); }
+.uitleg .ul-beeld, .uitleg h1, .uitleg .ul-tekst { animation: ul-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.uitleg h1 { animation-delay: 0.05s; }
+.uitleg .ul-tekst { animation-delay: 0.1s; }
+.ul-terugwaarts .ul-beeld, .ul-terugwaarts h1, .ul-terugwaarts .ul-tekst { animation-name: ul-in-terug; }
+@keyframes ul-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes ul-in-terug { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .uitleg * { animation: none !important; } }
+
+/* Schrijfscherm: plaats in goud, het vers als citaat, daaronder je eigen woorden. */
+.ns-bij { align-items: flex-start; text-align: left; margin-bottom: 14px; }
+.ns-bij strong { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); }
+.ns-bij span { font-size: 14px; }
+.ns-vers { margin: 0 0 22px; padding: 16px 18px; border-radius: 14px; background: var(--accent-zacht); border-left: 3px solid var(--accent); font-size: 17px; line-height: 1.55; color: var(--tekst); max-height: 30vh; overflow-y: auto; }
+.ns-veld .opmaak-tekst, .ns-veld .opmaak-tekst:focus { min-height: 45vh; }
+
+/* Instellingen: rustige witte groepen, zoals in Instellingen op de iPad. */
+.inst { background: var(--papier); border: 1px solid var(--papier-rand); border-radius: 18px; padding: 18px 18px 16px !important; margin-bottom: 18px; max-width: calc(920px - 48px) !important; }
+.inst h2 { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); margin: 0 0 12px; }
+.inst .schakel-rij { background: none; padding: 4px 0; }
+.inst .vertaling-kies { background: var(--bg); }
+.inst .knop { min-height: 46px; font-size: 16px; }
+.inst .keuzes button:not([aria-pressed="true"]) { color: var(--tekst); }
+.inst a.knop { text-decoration: none; }
+:root .schakelaar button[aria-pressed="true"] { background: var(--papier); color: var(--tekst); }
+:root[data-thema="donker"] .schakelaar button[aria-pressed="true"] { background: #2a302d; color: var(--tekst); }
+@media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) .schakelaar button[aria-pressed="true"] { background: #2a302d; color: var(--tekst); } }
+.kb-maak { white-space: nowrap; }
