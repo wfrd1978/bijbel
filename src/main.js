@@ -312,7 +312,7 @@ async function toonBoek(code) {
   const plek = lees('leesplek');
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1>${veilig(boekNaam(code))}</h1>
 
     </header>
@@ -605,7 +605,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   app.innerHTML = `
     <header class="kop lezer-kop">
       <a class="rond-knop" href="${vorigePagina(`#/boek/${code}`)}" aria-label="Terug">${PIJL_TERUG}</a>
-      <a class="rond-knop huis-knop" href="#/" aria-label="Naar het begin: Oude en Nieuwe Testament">${HUIS}</a>
+      <a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1 class="lezer-titel">${veilig(boekNaam(code))} ${nr}</h1>
       <div class="kop-rechts">
         <button class="rond-knop aa-knop" aria-label="Letter en weergave" aria-expanded="false"><small>A</small>A</button>
@@ -744,7 +744,7 @@ async function toonAantekeningen() {
   const volgorde = lees('aantVolgorde', 'bijbel') === 'nieuwste' ? 'nieuwste' : 'bijbel';
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1>Aantekeningen</h1>
       <div class="kop-rechts"><span class="zacht">${alle.length}</span></div>
     </header>
@@ -862,7 +862,7 @@ async function toonVertalingen() {
   const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1>Instellingen</h1>
     </header>
     <section class="blok inst">
@@ -1193,7 +1193,7 @@ async function toonLeesplan() {
   const info = await bijbelInfo();
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
   if (!rooster) {
-    app.innerHTML = `<header class="kop"><a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
+    app.innerHTML = `<header class="kop"><a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
     return;
   }
   const t = info?.telling;
@@ -1227,7 +1227,7 @@ async function toonLeesplan() {
   };
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1>Leesplan</h1>
     </header>
     <section class="lp-pagina">
@@ -1332,7 +1332,7 @@ async function toonStatistieken() {
     : [];
   app.innerHTML = `
     <header class="kop">
-      <button class="rond-knop terug-knop" aria-label="Terug">${PIJL_TERUG}</button>
+      <button class="rond-knop terug-knop" aria-label="Terug">${PIJL_TERUG}</button><a class="rond-knop huis-knop" href="#/" aria-label="Naar de startpagina">${HUIS}</a>
       <h1>Statistieken</h1>
     </header>
     <section class="st-pagina">
@@ -1553,7 +1553,7 @@ startOpmaak();
   const s = document.createElement('div');
   s.className = 'opstart';
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<img class="os-logo" src="icons/logo.svg" alt="" width="88" height="88" /><p class="os-naam">${[...'Bijbel'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('')}</p><span class="os-lijn"></span><p class="os-payoff">Rustig lezen, met je eigen aantekeningen</p>`;
+  s.innerHTML = `<img class="os-logo" src="icons/logo.svg" alt="" width="88" height="88" /><p class="os-naam">${[...'Bijbel'].map((l, i) => `<i style="--i:${i}">${l}</i>`).join('')}</p><span class="os-lijn"></span>`;
   document.body.append(s);
   const weg = () => {
     s.classList.add('weg');
