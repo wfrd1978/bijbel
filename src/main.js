@@ -205,7 +205,7 @@ async function toonStart(kies = {}) {
       .join('');
   app.innerHTML = `
     <header class="kop">
-      <h1>Bijbel</h1>
+      <h1 class="merk"><img class="merk-logo" src="icons/logo.svg" alt="" width="40" height="40" /><span class="merk-woord">Bijbel</span></h1>
       <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button><a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
     <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
