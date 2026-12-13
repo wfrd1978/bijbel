@@ -1363,19 +1363,21 @@ async function planKaart(info) {
           <span class="bk-label">Bijbel in twee jaar</span>
           <span class="bk-dag">${veilig(status)}</span>
         </div>
-        <a class="bk-plan" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">Leesplan <span aria-hidden="true">›</span></a>
-      </div>
-      ${nu.klaar ? '' : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>`}
-      <div class="bk-voet">
         ${
           nu.klaar
-            ? nu.volgende
-              ? gedeelteA(rooster[nu.volgende - 1].ot || rooster[nu.volgende - 1].nt, t, `Morgen dag ${nu.volgende} <b aria-hidden="true">›</b>`, 'bk-alvast')
-              : '<span class="bk-gedaan">Je hebt de hele Bijbel gelezen!</span>'
-            : '<button class="bk-vink">✓ Gelezen</button>'
+            ? `${nu.volgende ? gedeelteA(rooster[nu.volgende - 1].ot || rooster[nu.volgende - 1].nt, t, '<span class="bk-lang">Lees verder</span><span class="bk-kort">Verder</span> <b aria-hidden="true">›</b>', 'bk-plan bk-verder') : ''}<a class="bk-plan bk-bijbel" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">${BOEK_ICOON}</a>`
+            : `<a class="bk-plan" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">Leesplan <span aria-hidden="true">›</span></a>`
         }
-        <span class="bk-teller">${klaar} van ${DAGEN} dagen</span>
       </div>
+      ${
+        nu.klaar
+          ? ''
+          : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>
+      <div class="bk-voet">
+        <button class="bk-vink">✓ Gelezen</button>
+        <span class="bk-teller">${klaar} van ${DAGEN} dagen</span>
+      </div>`
+      }
     </section>`;
 }
 function koppelPlanKaart() {

@@ -645,3 +645,37 @@ html.notitie-open, html.notitie-open body { overflow: hidden; }
   border: 0; border-radius: 999px; padding: 10px 18px; background: #0f3d2e; color: #fff; font: 600 15px var(--letterfam);
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); white-space: nowrap; cursor: pointer;
 }
+
+/* Leesplankaart na een gelezen dag: een smalle balk met Lees verder en een goud rondje naar het Leesplan (zoals in Uitgelezen) */
+.bijbel-kaart.voltooid { padding-top: 12px; padding-bottom: 12px; }
+.bijbel-kaart.voltooid .bk-kop { margin-bottom: 0; gap: 10px; }
+.bijbel-kaart.voltooid .bk-ring { width: 42px; height: 42px; }
+.bijbel-kaart.voltooid .bk-dag { font-size: 17px; white-space: nowrap; }
+.bijbel-kaart.voltooid .bk-label { white-space: nowrap; }
+.bijbel-kaart.voltooid .bk-watermerk svg { width: 90px; height: 90px; bottom: -14px; }
+.bijbel-kaart.voltooid .bk-plan { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--bk-licht); background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.22); }
+.bijbel-kaart.voltooid .bk-verder b { color: var(--bk-goud); font-size: 17px; line-height: 1; }
+.bk-kort { display: none; }
+@media (max-width: 430px) { .bk-lang { display: none; } .bk-kort { display: inline; } }
+.bijbel-kaart.voltooid .bk-bijbel { width: 38px; padding: 0; justify-content: center; background: var(--bk-goud); border-color: transparent; }
+.bijbel-kaart.voltooid .bk-bijbel svg { width: 20px; height: 20px; fill: none; stroke: #3a2a00; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 400px) { .bijbel-kaart.voltooid .bk-label { font-size: 10px; letter-spacing: 0.05em; } .bijbel-kaart.voltooid .bk-dag { font-size: 15px; } .bijbel-kaart.voltooid .bk-kop { gap: 7px; } .bijbel-kaart.voltooid .bk-plan { padding: 0 11px; font-size: 13px; } .bijbel-kaart.voltooid .bk-bijbel { width: 36px; padding: 0; } }
+.bijbel-kaart.voltooid .bk-koptekst { overflow: hidden; }
+.bijbel-kaart.voltooid .bk-label, .bijbel-kaart.voltooid .bk-dag { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 430px) {
+  .bijbel-kaart.voltooid { padding-left: 14px; padding-right: 12px; }
+  .bijbel-kaart.voltooid .bk-ring { width: 36px; height: 36px; }
+  .bijbel-kaart.voltooid .bk-ring span { font-size: 18px; }
+  .bijbel-kaart.voltooid .bk-label { font-size: 9.5px; letter-spacing: 0.04em; }
+  .bijbel-kaart.voltooid .bk-dag { font-size: 15px; }
+  .bijbel-kaart.voltooid .bk-kop { gap: 8px; }
+  .bijbel-kaart.voltooid .bk-plan { padding: 0 10px; font-size: 13px; min-height: 36px; }
+  .bijbel-kaart.voltooid .bk-bijbel { width: 36px; padding: 0; }
+}
+@media (max-width: 380px) {
+  .bijbel-kaart.voltooid .bk-ring { width: 32px; height: 32px; }
+  .bijbel-kaart.voltooid .bk-kop { gap: 6px; }
+  .bijbel-kaart.voltooid .bk-dag { font-size: 14px; }
+  .bijbel-kaart.voltooid .bk-label { font-size: 9px; letter-spacing: 0.02em; }
+  .bijbel-kaart.voltooid .bk-plan { padding: 0 9px; }
+}
