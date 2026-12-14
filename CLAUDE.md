@@ -54,7 +54,7 @@ Gebouwd in `src/backup.js`, sinds 13 dec aan (`BACKUP = true`). Terugzetten kan 
 Keuzes: één JSON-bestand (`soort: 'bijbel-backup'`) via het deelmenu; terugzetten voegt altijd samen,
 nooit overschrijven (dezelfde regels als stap 4, zodat `voegAantekeningenSamen` daar hergebruikt kan
 worden). Alleen voorkeuren worden vervangen. De leesplanvoortgang gaat mee, ook als het leesplan uit
-staat, zodat er niets verloren gaat. Herinnering op de startpagina als de laatste backup 30 dagen of langer geleden is (of er nooit een was) en er aantekeningen of markeringen zijn; 'Later' wacht een week (`bijbel:backupLater`, gaat niet mee in de backup). Nog open:
+staat, zodat er niets verloren gaat. Herinnering op de startpagina als de laatste backup 30 dagen of langer geleden is (of er nooit een was) en er aantekeningen of markeringen zijn; hooguit één keer per maand gevraagd: de vraag staat er de dag waarop hij verschijnt (tot 'Later'), daarna pas weer na 30 dagen (`bijbel:backupGevraagd`, gaat niet mee in de backup). Nog open:
 eerst testen of het deelmenu op de iPad vanuit de app op het beginscherm werkt.
 
 ## Aantekeningen uitwisselen (plan voor stap 4)

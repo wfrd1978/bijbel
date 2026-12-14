@@ -271,7 +271,7 @@ async function toonStart(kies = {}) {
     setTimeout(() => bh.remove(), 300);
   };
   bh?.querySelector('.bh-later').addEventListener('click', () => {
-    bewaar('backupLater', new Date().toISOString());
+    bewaar('backupGevraagd', { ...lees('backupGevraagd'), dicht: true });
     weg();
   });
   bh?.querySelector('.bh-maak').addEventListener('click', async () => {
@@ -1337,19 +1337,23 @@ async function deelBackup() {
   return true;
 }
 
-// Op de startpagina: een rustige herinnering als je laatste backup een maand of langer geleden is
-// (of er nog nooit een was), maar alleen als er iets te bewaren valt. 'Later' wacht een week.
+// Op de startpagina: één keer per maand de vraag of je een backup wilt maken, als je laatste backup
+// een maand of langer geleden is (of er nog nooit een was) en er iets te bewaren valt.
+// De vraag staat er de hele dag waarop hij voor het eerst verschijnt (tot je 'Later' kiest), daarna pas weer na een maand.
+const MAAND = 30 * 864e5;
 async function backupHerinnering() {
   if (!BACKUP) return '';
   const nu = Date.now();
   const op = lees('laatsteBackup');
   const dagen = op ? Math.floor((nu - new Date(op)) / 864e5) : null;
-  if (dagen !== null && dagen < 30) return '';
-  const later = lees('backupLater');
-  if (later && nu - new Date(later) < 7 * 864e5) return '';
+  if (op && nu - new Date(op) < MAAND) return '';
   const n = (await aantekeningen()).length;
   const m = Object.values(await markeringen()).filter((x) => x?.k).length;
   if (!n && !m) return '';
+  const g = lees('backupGevraagd');
+  if (g && nu - new Date(g.op) < MAAND) {
+    if (g.dicht || vandaagIso(new Date(g.op)) !== vandaagIso()) return '';
+  } else bewaar('backupGevraagd', { op: new Date(nu).toISOString(), dicht: false });
   const tekst = dagen === null
     ? `Nog geen backup van je ${n ? `${n} ${n === 1 ? 'aantekening' : 'aantekeningen'}` : 'markeringen'}.`
     : `Je laatste backup is ${dagen < 60 ? `${Math.round(dagen / 7)} weken` : `${Math.round(dagen / 30)} maanden`} geleden.`;
