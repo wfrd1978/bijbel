@@ -254,6 +254,7 @@ async function toonStart(kies = {}) {
         ? `<a class="verder verder-licht" href="#/lees/${plek.code}/${plek.hoofdstuk}"><i aria-hidden="true">${BOEK_ICOON}</i><span>Verder lezen</span><strong>${veilig(boekNaam(plek.code))} ${plek.hoofdstuk}</strong><b aria-hidden="true">›</b></a>`
         : ''
     }
+    ${await backupHerinnering()}
     <nav class="schakelaar" aria-label="Kies Oude of Nieuwe Testament">
       <button data-t="ot" aria-pressed="${testament === 'ot'}">Oude Testament</button>
       <button data-t="nt" aria-pressed="${testament === 'nt'}">Nieuwe Testament</button>
@@ -264,6 +265,18 @@ async function toonStart(kies = {}) {
     <p class="zacht leeg" hidden>Geen boek gevonden.</p>`;
 
   koppelPlanKaart();
+  const bh = app.querySelector('.bh-plek');
+  const weg = () => {
+    bh.classList.add('weg');
+    setTimeout(() => bh.remove(), 300);
+  };
+  bh?.querySelector('.bh-later').addEventListener('click', () => {
+    bewaar('backupLater', new Date().toISOString());
+    weg();
+  });
+  bh?.querySelector('.bh-maak').addEventListener('click', async () => {
+    if (await deelBackup()) weg();
+  });
 
   // Volgorde van de boeken: een klein menu met de drie keuzes.
   const sKnop = app.querySelector('.sorteer-knop');
@@ -1301,6 +1314,48 @@ async function toonUitleg(stap = 0) {
   );
 }
 
+// Een backup maken en via het deelmenu bewaren. Geeft true als het lukte.
+async function deelBackup() {
+  const { naam, tekst } = await maakBackup();
+  const bestand = new File([tekst], naam, { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [bestand] })) {
+      await navigator.share({ files: [bestand], title: naam });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(bestand);
+      a.download = naam;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+  } catch (fout) {
+    melding(fout?.name === 'AbortError' ? 'Geen backup gemaakt.' : `Dat lukte niet: ${fout?.message || 'onbekende fout'}`);
+    return false;
+  }
+  bewaar('laatsteBackup', new Date().toISOString());
+  melding('Backup gemaakt.');
+  return true;
+}
+
+// Op de startpagina: een rustige herinnering als je laatste backup een maand of langer geleden is
+// (of er nog nooit een was), maar alleen als er iets te bewaren valt. 'Later' wacht een week.
+async function backupHerinnering() {
+  if (!BACKUP) return '';
+  const nu = Date.now();
+  const op = lees('laatsteBackup');
+  const dagen = op ? Math.floor((nu - new Date(op)) / 864e5) : null;
+  if (dagen !== null && dagen < 30) return '';
+  const later = lees('backupLater');
+  if (later && nu - new Date(later) < 7 * 864e5) return '';
+  const n = (await aantekeningen()).length;
+  const m = Object.values(await markeringen()).filter((x) => x?.k).length;
+  if (!n && !m) return '';
+  const tekst = dagen === null
+    ? `Nog geen backup van je ${n ? `${n} ${n === 1 ? 'aantekening' : 'aantekeningen'}` : 'markeringen'}.`
+    : `Je laatste backup is ${dagen < 60 ? `${Math.round(dagen / 7)} weken` : `${Math.round(dagen / 30)} maanden`} geleden.`;
+  return `<div class="bh-plek"><div class="backup-herinnering"><span>${tekst}</span><button class="bh-later">Later</button><button class="bh-maak">Maak backup</button></div></div>`;
+}
+
 // --- Backup: maken via het deelmenu, terugzetten door samen te voegen ---
 function backupDatum() {
   const op = lees('laatsteBackup');
@@ -1311,25 +1366,7 @@ function backupDatum() {
 
 function koppelBackup() {
   app.querySelector('#maak-backup').addEventListener('click', async () => {
-    const { naam, tekst } = await maakBackup();
-    const bestand = new File([tekst], naam, { type: 'application/json' });
-    try {
-      if (navigator.canShare?.({ files: [bestand] })) {
-        await navigator.share({ files: [bestand], title: naam });
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(bestand);
-        a.download = naam;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      }
-    } catch (fout) {
-      if (fout?.name === 'AbortError') return melding('Geen backup gemaakt.');
-      return melding(`Dat lukte niet: ${fout?.message || 'onbekende fout'}`);
-    }
-    bewaar('laatsteBackup', new Date().toISOString());
-    melding('Backup gemaakt.');
-    toonVertalingen();
+    if (await deelBackup()) toonVertalingen();
   });
   app.querySelectorAll('.terug-kies').forEach((invoer) =>
     invoer.addEventListener('change', async () => {

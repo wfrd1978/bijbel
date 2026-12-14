@@ -1032,3 +1032,12 @@ main > .tegels { animation-delay: 0.22s; }
 .kunst-teken { display: inline-flex; vertical-align: 0.05em; margin: -0.4em -0.3em -0.4em 0.05em; padding: 0.4em 0.3em; border: 0; background: none; color: var(--goud); opacity: 0.7; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .kunst-teken svg { width: 0.78em; height: 0.78em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .kunst-teken:active { opacity: 1; }
+
+/* Herinnering aan de backup: één rustige regel op de startpagina. */
+.bh-plek { margin-top: 12px; margin-bottom: 12px; animation: binnen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: opacity .3s; }
+.bh-plek.weg { opacity: 0; }
+.backup-herinnering { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 14px 14px 12px 18px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--goud) 45%, var(--papier-rand)); background: color-mix(in srgb, var(--goud) 6%, var(--papier)); font-size: 15px; }
+.backup-herinnering span { flex: 1 1 100%; }
+.backup-herinnering .bh-later { margin-left: auto; }
+.backup-herinnering button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 4px; color: var(--zacht); }
+.backup-herinnering .bh-maak { padding: 7px 14px; border-radius: 999px; background: var(--accent); color: #fff; }

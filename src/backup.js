@@ -11,7 +11,7 @@ import { statistiek, leesmomenten, schoneStatistiek, schoneMomenten, voegStatist
 export const SOORT = 'bijbel-backup';
 const VOORVOEGSEL = 'bijbel:';
 // Hoort bij dit apparaat, niet bij de backup.
-const NIET_MEE = new Set(['bijbel:laatsteBackup']);
+const NIET_MEE = new Set(['bijbel:laatsteBackup', 'bijbel:backupLater']);
 
 // --- Samenvoegen (los van de opslag, zodat het te testen is) ---
 
