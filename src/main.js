@@ -655,9 +655,21 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
   // Het leesplanvak staat onder de tekst, in dezelfde kolom.
+  // Hoofdstuk 1: de naam van het boek als titel, met daarboven in goud het testament en het deel.
+  let titel = '';
+  if (nr === 1 && blokken && !naast) {
+    let deel = '';
+    const deelNaam = Object.fromEntries(DELEN);
+    for (const [c] of BIJBELBOEKEN) {
+      if (deelNaam[c]) deel = deelNaam[c];
+      if (c === code) break;
+    }
+    const nt = BIJBELBOEKEN.findIndex(([c]) => c === code) >= BIJBELBOEKEN.findIndex(([c]) => c === EERSTE_NT);
+    titel = `<header class="boek-titel"><span>${nt ? 'Nieuwe Testament' : 'Oude Testament'}${deel ? ` · ${veilig(deel)}` : ''}</span><h2>${veilig(boekNaam(code))}</h2><i aria-hidden="true"></i></header>`;
+  }
   // Aan het eind van het hoofdstuk een dunne gouden sierlijn met een klein kruis, zoals in een gedrukte Bijbel.
   const sier = blokken ? '<div class="hoofdstuk-eind" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 4v16M7 9h10"/></svg><i></i></div>' : '';
-  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}</article>`);
+  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}</article>`).replace(/^(\s*<article class="tekst">)/, `$1${titel}`);
   const tekstMetPlan = planHtml ? tekstMetSier.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstMetSier;
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
@@ -706,6 +718,8 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     </div>`;
   window.scrollTo(0, houdScroll ? y : 0);
   if (terugNaar) naarVers(terugNaar);
+  // Terug op de plek waar je de vorige keer stopte: een klein gouden leeslint in de kantlijn.
+  if (!spring && zelfde && oud.vers && !houdScroll) leeslint(oud.vers);
   app.querySelector('[data-plan-af]')?.addEventListener('click', async (ev) => {
     const { e, p } = plan;
     const v = await markeer(e.d, [p.soort]);
@@ -1623,6 +1637,18 @@ function versBovenaan() {
     vers = el.dataset.v;
   }
   return vers;
+}
+function leeslint(v) {
+  const el = [...app.querySelectorAll('.tekst .vers[data-v]')].find((x) => x.dataset.v === v || x.dataset.v.split('-')[0] === String(v).split('-')[0]);
+  const tekst = el?.closest('.tekst');
+  if (!tekst) return;
+  const r = el.getClientRects()[0];
+  if (!r) return;
+  const lint = document.createElement('span');
+  lint.className = 'leeslint';
+  lint.setAttribute('aria-hidden', 'true');
+  lint.style.top = `${r.top - tekst.getBoundingClientRect().top}px`;
+  tekst.append(lint);
 }
 function naarVers(v) {
   const el = [...app.querySelectorAll('.vers[data-v]')].find((x) => x.dataset.v === v || x.dataset.v.split('-')[0] === String(v).split('-')[0]);
