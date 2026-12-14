@@ -60,21 +60,25 @@ const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3
 const DEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8 7.5 4-4 4 4"/><path d="M7 11H5.5v9.5h13V11H17"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
 
-// Een dag van het leesplan voltooid: kort een gouden vinkje dat zich tekent, met 'Dag N gelezen'.
-// Bij 'minder beweging' alleen de gewone melding.
-function viering(dag) {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return melding(`Dag ${dag} gelezen`);
+// Een dag van het leesplan voltooid: onderin glijdt een kleine groene kaart binnen. Een gouden ring
+// sluit zich, het vinkje tekent zich en er schieten fijne gouden stralen uit; ernaast de dag en de
+// gedeelten. Bij 'minder beweging' alleen de gewone melding.
+function viering(e) {
+  const titel = `Dag ${Number(e.d)} gelezen`;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return melding(titel);
   document.querySelector('.viering')?.remove();
   const v = document.createElement('div');
   v.className = 'viering';
   v.setAttribute('role', 'status');
-  v.innerHTML = `<div class="vi-kaart"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="vi-ring" cx="32" cy="32" r="28"/><path class="vi-vink" d="M20 33l8 8 16-17"/></svg><strong>Dag ${Number(dag)} gelezen</strong></div>`;
+  const stralen = Array.from({ length: 10 }, (_, i) => `<i style="--h:${i * 36}deg;--d:${(i % 2) * 0.06}s"></i>`).join('');
+  const sub = [e.ot, e.nt].filter(Boolean).map(veilig).join(' · ');
+  v.innerHTML = `<div class="vi-teken" aria-hidden="true"><span class="vi-gloed"></span><span class="vi-stralen">${stralen}</span><svg viewBox="0 0 48 48"><circle class="vi-spoor" cx="24" cy="24" r="19"/><circle class="vi-ring" cx="24" cy="24" r="19"/><path class="vi-vink" d="M16 24.5l5.5 5.5L32.5 19"/></svg></div><div class="vi-tekst"><strong>${titel}</strong>${sub ? `<span>${sub}</span>` : ''}</div>`;
   document.body.append(v);
   const weg = () => {
     v.classList.add('weg');
-    setTimeout(() => v.remove(), 400);
+    setTimeout(() => v.remove(), 450);
   };
-  const klok = setTimeout(weg, 1700);
+  const klok = setTimeout(weg, 2800);
   v.addEventListener('click', () => {
     clearTimeout(klok);
     weg();
@@ -708,7 +712,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     await registreer(e.d, [p.soort], { hoe: 'gelezen', vertaling: info.kort, woorden: await woordenVan(e[p.soort], info.telling) }).catch(() => {});
     const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
     if (ander) return gaNaarGedeelte(e[ander], info.telling);
-    viering(e.d);
+    viering(e);
     location.hash = '#/leesplan';
   });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
@@ -1588,7 +1592,7 @@ async function koppelPlanKaart() {
     await markeer(e.d, delenVan(e));
     // Minstens 80% van de podcast gehoord: telt als geluisterd.
     await registreer(e.d, delenVan(e), { hoe: geluisterd(e.d) ? 'geluisterd' : 'elders' }).catch(() => {});
-    viering(e.d);
+    viering(e);
     toonStart();
   });
 }
