@@ -1,0 +1,63 @@
+GEN|1|4|De scheiding van licht en duisternis|Michelangelo|Michelangelo Separation of Light from Darkness Sistine
+GEN|3|6|Adam en Eva|Lucas Cranach de Oude|Lucas Cranach Adam and Eve Courtauld
+GEN|3|6|Adam en Eva|Albrecht Dürer|Albrecht Dürer Adam and Eve Prado 1507
+GEN|4|8|Kaïn doodt Abel|Peter Paul Rubens|Rubens Cain slaying Abel Courtauld
+GEN|7||De zondvloed|Michelangelo|Michelangelo The Deluge Sistine Chapel ceiling
+GEN|18|2|De Drie-eenheid (de gastvrijheid van Abraham)|Andrej Roebljov|Andrei Rublev Trinity icon Tretyakov
+GEN|22|10|Het offer van Isaak|Caravaggio|Caravaggio Sacrifice of Isaac Uffizi
+GEN|22|10|Het offer van Abraham|Rembrandt|Rembrandt Sacrifice of Abraham 1635 Hermitage
+GEN|28|12|De ladder van Jakob|William Blake|William Blake Jacob's Ladder British Museum
+GEN|32||Jakob worstelt met de engel|Rembrandt|Rembrandt Jacob Wrestling with the Angel Gemäldegalerie
+GEN|32||Jakob worstelt met de engel|Eugène Delacroix|Delacroix Jacob Wrestling with the Angel Saint-Sulpice
+GEN|37|32|Het bebloede kleed van Jozef|Diego Velázquez|Velázquez Joseph's Bloody Coat Brought to Jacob
+GEN|48|14|Jakob zegent de zonen van Jozef|Rembrandt|Rembrandt Jacob Blessing the Children of Joseph Kassel
+EXO|2|5|De vinding van Mozes|Orazio Gentileschi|Orazio Gentileschi Finding of Moses
+EXO|2|5|De vinding van Mozes|Paolo Veronese|Veronese Finding of Moses Prado
+EXO|16|14|Het verzamelen van het manna|Nicolas Poussin|Poussin Israelites Gathering Manna Louvre
+EXO|32|6|De aanbidding van het gouden kalf|Nicolas Poussin|Poussin Adoration of the Golden Calf National Gallery
+NUM|22|27|Bileam en de ezelin|Rembrandt|Rembrandt Balaam and the Ass Cognacq-Jay
+JDG|16|19|Simson en Delila|Peter Paul Rubens|Rubens Samson and Delilah National Gallery London
+RUT|2||De zomer (Ruth en Boaz)|Nicolas Poussin|Poussin Summer Ruth and Boaz Louvre Four Seasons
+1SA|3|10|De jonge Samuel|Joshua Reynolds|Joshua Reynolds The Infant Samuel
+1SA|18|10|Saul en David|Rembrandt|Rembrandt Saul and David Mauritshuis harp
+2SA|11|2|Batseba in bad|Rembrandt|Rembrandt Bathsheba at Her Bath Louvre 1654
+1KI|3|25|Het oordeel van Salomo|Nicolas Poussin|Poussin Judgment of Solomon Louvre
+EST|7|1|Ahasveros en Haman op het feest van Ester|Rembrandt|Rembrandt Ahasuerus and Haman at the Feast of Esther Pushkin
+JOB|2|9|Job en zijn vrouw|Georges de La Tour|Georges de La Tour Job Mocked by his Wife Épinal
+DAN|6|17|Daniël in de leeuwenkuil|Peter Paul Rubens|Rubens Daniel in the Lions' Den National Gallery of Art
+JON|2||Jona en de vis|Pieter Lastman|Pieter Lastman Jonah and the Whale Kunstpalast
+MAT|2|11|De aanbidding der koningen|Pieter Bruegel de Oude|Bruegel Adoration of the Kings National Gallery London 1564
+MAT|2|11|De aanbidding der koningen|Gentile da Fabriano|Gentile da Fabriano Adoration of the Magi Uffizi
+MAT|2|14|De vlucht naar Egypte|Giotto|Giotto Scrovegni Flight into Egypt
+MAT|2|16|De kindermoord in Betlehem|Pieter Bruegel de Oude|Pieter Bruegel Massacre of the Innocents Royal Collection
+MAT|3|16|De doop van Christus|Andrea del Verrocchio en Leonardo da Vinci|Verrocchio Leonardo Baptism of Christ Uffizi
+MAT|3|16|De doop van Christus|Piero della Francesca|Piero della Francesca Baptism of Christ National Gallery
+MAT|4|8|De verzoeking van Christus op de berg|Duccio|Duccio Temptation of Christ on the Mountain Frick
+MAT|5|1|De Bergrede|Carl Bloch|Carl Bloch Sermon on the Mount
+MAT|21|9|De intocht in Jeruzalem|Giotto|Giotto Scrovegni Entry into Jerusalem
+MAT|21|12|De reiniging van de tempel|El Greco|El Greco Purification of the Temple National Gallery
+MAT|26|39|Het gebed in de hof|Andrea Mantegna|Mantegna Agony in the Garden National Gallery London
+MAT|28||De verrijzenis|Piero della Francesca|Piero della Francesca Resurrection Sansepolcro
+MRK|10|16|Christus zegent de kinderen|Lucas Cranach de Oude|Lucas Cranach Christ Blessing the Children
+LUK|2|16|De aanbidding door de herders|Gerard van Honthorst|Gerard van Honthorst Adoration of the Shepherds Wallraf
+LUK|2|28|Simeon in de tempel|Rembrandt|Rembrandt Simeon's Song of Praise Mauritshuis 1631
+LUK|2|46|Jezus tussen de leraars|Albrecht Dürer|Dürer Christ among the Doctors Thyssen
+LUK|5|6|De wonderbare visvangst|Rafaël|Raphael cartoon Miraculous Draught of Fishes
+LUK|22|61|Petrus verloochent Jezus|Rembrandt|Rembrandt Denial of Saint Peter Rijksmuseum 1660
+LUK|23|53|De kruisafneming|Rembrandt|Rembrandt Descent from the Cross Munich Alte Pinakothek
+LUK|23|53|De kruisafneming|Peter Paul Rubens|Rubens Descent from the Cross Antwerp Cathedral
+LUK|24|31|De Emmaüsgangers|Rembrandt|Rembrandt Supper at Emmaus Louvre 1648
+JHN|2|9|De bruiloft te Kana|Paolo Veronese|Veronese The Wedding at Cana Louvre
+JHN|8|7|Christus en de overspelige vrouw|Rembrandt|Rembrandt Woman taken in Adultery National Gallery
+JHN|13|5|De voetwassing|Tintoretto|Tintoretto Washing of the Feet Prado
+JHN|13|8|Jezus wast de voeten van Petrus|Ford Madox Brown|Ford Madox Brown Jesus Washing Peter's Feet Tate
+JHN|19|18|Christus aan het kruis|Diego Velázquez|Velázquez Christ Crucified Prado
+JHN|20|4|Petrus en Johannes rennen naar het graf|Eugène Burnand|Eugène Burnand disciples Peter and John running to the sepulchre
+JHN|20|17|Noli me tangere|Titiaan|Titian Noli me tangere National Gallery
+JHN|20|17|Noli me tangere|Fra Angelico|Fra Angelico Noli me tangere San Marco
+JHN|21|17|Christus geeft Petrus de opdracht|Rafaël|Raphael cartoon Christ's Charge to Peter
+ACT|2|3|Pinksteren|El Greco|El Greco Pentecost Prado
+ACT|3|7|De genezing van de verlamde man|Rafaël|Raphael cartoon Healing of the Lame Man
+ACT|7|58|De steniging van Stefanus|Rembrandt|Rembrandt Stoning of Saint Stephen Lyon
+ACT|17|22|Paulus preekt in Athene|Rafaël|Raphael cartoon Paul Preaching at Athens
+REV|12|4|De grote rode draak en de vrouw bekleed met de zon|William Blake|William Blake Great Red Dragon Woman Clothed in Sun
