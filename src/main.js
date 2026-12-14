@@ -13,6 +13,7 @@ import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { logo } from './logo.js';
 import { INLEIDINGEN, kernvers } from './inleidingen.js';
+import { vraagBij } from './vragen.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
@@ -436,13 +437,13 @@ function datumKort(iso) {
 const plekVan = (a) => `${boekNaam(a.code)} ${a.hoofdstuk}${a.vers ? `:${a.vers}` : ''}`;
 
 // Schrijven of wijzigen op het eigen scherm. Geeft true als er iets veranderde.
-async function schrijfAantekening({ a = null, code, hoofdstuk: nr, vers = '', info }) {
+async function schrijfAantekening({ a = null, code, hoofdstuk: nr, vers = '', info, begin = '' }) {
   const plek = a ? plekVan(a) : `${boekNaam(code)} ${nr}${vers ? `:${vers}` : ''}`;
   // Het vers zelf staat boven je aantekening, zodat je ziet waar je over schrijft.
   const v = a ? a.vers : vers;
   const blokken = v && info ? await hoofdstuk(a?.code ?? code, a?.hoofdstuk ?? nr).catch(() => null) : null;
   const versTekstNu = v && blokken ? versTekst(blokken, v) : '';
-  const uit = await openNotitie({ kop: plek, sub: a?.vertaling ?? info?.kort ?? '', vers: versTekstNu, tekst: a?.tekst ?? '', op: a?.datum ?? null, verwijder: Boolean(a) });
+  const uit = await openNotitie({ kop: plek, sub: a?.vertaling ?? info?.kort ?? '', vers: versTekstNu, tekst: a?.tekst ?? begin, op: a?.datum ?? null, verwijder: Boolean(a) });
   if (!uit) return false;
   if (uit.verwijder) {
     await verwijderAantekening(a.id);
@@ -685,7 +686,12 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   }
   // Aan het eind van het hoofdstuk een dunne gouden sierlijn met een klein kruis, zoals in een gedrukte Bijbel.
   const sier = blokken ? '<div class="hoofdstuk-eind" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 4v16M7 9h10"/></svg><i></i></div>' : '';
-  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}</article>`).replace(/^(\s*<article class="tekst">)/, `$1${titel}`);
+  // Daaronder, als er een is: één vraag om de tekst op je eigen leven toe te passen.
+  const vraag = blokken ? vraagBij(code, nr) : null;
+  const overdenk = vraag
+    ? `<details class="overdenk"><summary><span>Om over na te denken</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>${veilig(vraag)}</p><button class="overdenk-schrijf" data-overdenk>Schrijf je antwoord</button></details>`
+    : '';
+  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}${overdenk}</article>`).replace(/^(\s*<article class="tekst">)/, `$1${titel}`);
   const tekstMetPlan = planHtml ? tekstMetSier.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstMetSier;
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
@@ -746,6 +752,9 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     location.hash = '#/leesplan';
   });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
+  app.querySelector('[data-overdenk]')?.addEventListener('click', async () => {
+    if (await schrijfAantekening({ code, hoofdstuk: nr, info, begin: `${vraag}\n\n` })) opnieuw();
+  });
 
   // Verzen met een aantekening: gouden stippellijn.
   const metNotitie = (v) => notities.some((a) => a.vers && inBereik(v, a.vers));
