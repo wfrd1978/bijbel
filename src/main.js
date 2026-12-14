@@ -12,6 +12,7 @@ import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, h
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { logo } from './logo.js';
+import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
@@ -666,9 +667,14 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       <span class="blader-ruimte"></span>
     </nav>
     <div class="keuze-balk" hidden>
-      <span class="kb-plek"></span>
-      <button class="knop kb-maak">+ Aantekening</button>
-      <button class="rond-knop kb-weg" aria-label="Keuze opheffen">×</button>
+      <div class="kb-boven"><span class="kb-plek"></span><button class="rond-knop kb-weg" aria-label="Keuze opheffen">×</button></div>
+      <div class="kb-onder">
+        <div class="kb-kleuren" role="group" aria-label="Markeer met een kleur">
+          ${KLEUREN.map(([k, naam]) => `<button class="kb-kleur mk-staal-${k}" data-kleur="${k}" aria-label="Markeer ${naam.toLowerCase()}"></button>`).join('')}
+          <button class="kb-kleur kb-geen" data-kleur="" aria-label="Markering weghalen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <button class="knop kb-maak">+ Aantekening</button>
+      </div>
     </div>`;
   window.scrollTo(0, houdScroll ? y : 0);
   if (terugNaar) naarVers(terugNaar);
@@ -687,6 +693,15 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const metNotitie = (v) => notities.some((a) => a.vers && inBereik(v, a.vers));
   app.querySelectorAll('.vers[data-v]').forEach((s) => s.classList.toggle('notitie', metNotitie(s.dataset.v)));
 
+  // Gemarkeerde verzen: een zachte kleur achter de tekst.
+  let marks = await markeringen();
+  const kleurMarkeringen = () =>
+    app.querySelectorAll('.vers[data-v]').forEach((s) => {
+      const k = kleurVan(marks, code, nr, s.dataset.v);
+      for (const [x] of KLEUREN) s.classList.toggle(`mk-${x}`, k === x);
+    });
+  kleurMarkeringen();
+
   // Verzen kiezen: tik op een vers (nog een keer: weer uit). Altijd aaneengesloten, van het eerste tot het laatste.
   const balk = app.querySelector('.keuze-balk');
   let gekozen = [];
@@ -699,6 +714,8 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     });
     balk.hidden = !label;
     balk.querySelector('.kb-plek').textContent = label ? `${boekNaam(code)} ${nr}:${label}` : '';
+    // Weghalen kan alleen als er in de keuze iets gemarkeerd is.
+    balk.querySelector('.kb-geen').hidden = !label || !kleurVan(marks, code, nr, label);
     return label;
   };
   app.querySelector('.tekst').addEventListener('click', (e) => {
@@ -712,6 +729,16 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     gekozen = [];
     teken();
   });
+  balk.querySelectorAll('[data-kleur]').forEach((k) =>
+    k.addEventListener('click', async () => {
+      const label = teken();
+      if (!label) return;
+      marks = await zetMarkering(code, nr, label, k.dataset.kleur || null);
+      gekozen = [];
+      teken();
+      kleurMarkeringen();
+    })
+  );
   balk.querySelector('.kb-maak').addEventListener('click', async () => {
     const vers = teken();
     if (await schrijfAantekening({ code, hoofdstuk: nr, vers, info })) opnieuw();

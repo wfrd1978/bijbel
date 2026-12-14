@@ -1,10 +1,11 @@
 // Backup van de hele app: aantekeningen (ook de lijst met verwijderde), de voortgang van het
-// leesplan, de statistieken, je leesmomenten en de voorkeuren ('bijbel:…'). De Bijbeltekst zelf gaat er nooit in.
+// leesplan, de statistieken, je leesmomenten, gemarkeerde verzen en de voorkeuren ('bijbel:…'). De Bijbeltekst zelf gaat er nooit in.
 // Terugzetten voegt samen: er gaat niets verloren dat nu op de iPad staat, behalve wat in de
 // backup later is verwijderd dan het hier voor het laatst is gewijzigd.
 import { db } from './db.js';
 import { aantekeningen, verwijderde, schoneAantekeningen, laatst } from './aantekeningen.js';
 import { voortgang, DAGEN } from './leesplan.js';
+import { markeringen, schoneMarkeringen, voegMarkeringenSamen } from './markeringen.js';
 import { statistiek, leesmomenten, schoneStatistiek, schoneMomenten, voegStatistiekSamen, voegMomentenSamen } from './statistiek.js';
 
 export const SOORT = 'bijbel-backup';
@@ -85,6 +86,7 @@ export function leesBackup(tekst) {
     leesplan: schoonLeesplan(b.leesplan),
     statistiek: schoneStatistiek(b.statistiek),
     leesmomenten: schoneMomenten(b.leesmomenten),
+    markeringen: schoneMarkeringen(b.markeringen),
     voorkeuren,
   };
 }
@@ -152,6 +154,7 @@ export async function maakBackup(nu = new Date()) {
     leesplan: await voortgang(),
     statistiek: await statistiek(),
     leesmomenten: await leesmomenten(),
+    markeringen: await markeringen(),
     voorkeuren: voorkeurenNu(),
   };
   const dag = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
@@ -172,6 +175,7 @@ export async function zetBackupTerug(b) {
     await db.instellingen.put({ sleutel: 'leesplan', waarde: plan });
     if (b.statistiek) await db.instellingen.put({ sleutel: 'statistiek', waarde: voegStatistiekSamen(await statistiek(), b.statistiek) });
     if (b.leesmomenten?.length) await db.instellingen.put({ sleutel: 'leesmomenten', waarde: voegMomentenSamen(await leesmomenten(), b.leesmomenten) });
+    if (Object.keys(b.markeringen ?? {}).length) await db.instellingen.put({ sleutel: 'markeringen', waarde: voegMarkeringenSamen(await markeringen(), b.markeringen) });
     verslag = { erbij: samen.filter((a) => !ids.has(a.id)).length, totaal: samen.length };
   });
   try {
