@@ -373,7 +373,7 @@ async function toonBoek(code) {
   const plek = lees('leesplek');
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
+      <a class="rond-knop" href="${boekTerug()}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>${veilig(boekNaam(code))}</h1>
 
     </header>
@@ -1812,6 +1812,13 @@ function onthoudPagina(h) {
   if (i >= 0) paginaPad.splice(i);
   paginaPad.push({ soort, h, y: terug?.h === h ? terug.y : undefined });
   return terug?.h === h && terug.y != null ? terug.y : null;
+}
+// Terug vanaf de hoofdstukken van een boek. Kwam je uit de lezer (bijvoorbeeld omdat de app daar
+// opende, of via het leesplan), dan niet terug naar de lezer, want dan blijf je heen en weer gaan,
+// maar naar de startpagina.
+function boekTerug() {
+  const vorige = vorigePagina('#/');
+  return vorige.startsWith('#/lees/') ? '#/' : vorige;
 }
 // Waar de terugknop heen gaat: de vorige pagina, of anders de gewone plek.
 function vorigePagina(anders = '#/') {
