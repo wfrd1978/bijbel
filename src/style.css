@@ -1009,3 +1009,8 @@ main > .tegels { animation-delay: 0.22s; }
 .kunst-sluit { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
 @keyframes kunst-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kunst-venster, .kunst-knop { animation: none; } }
+
+/* Lange boeknamen (1 Tessalonicenzen) altijd op één regel: alleen als het niet past, wordt de letter iets kleiner. */
+.boek-tegel { container-type: inline-size; }
+.boek-tegel { flex-wrap: wrap; row-gap: 2px; align-items: center; }
+.boek-tegel span { white-space: nowrap; min-width: 0; font-size: max(13px, min(1em, calc((100cqi - 30px) / (var(--n, 10) * 0.56)))); }

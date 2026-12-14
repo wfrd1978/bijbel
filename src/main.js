@@ -233,7 +233,7 @@ async function toonStart(kies = {}) {
   };
   const tegel = ([c, naam]) => {
     const wanneer = sortering === 'laatst' && gelezenOp[c] ? wanneerGelezen(gelezenOp[c]) : '';
-    return `<a class="boek-tegel${plek?.code === c ? ' hier' : ''}" href="#/boek/${c}" data-code="${c}"><span>${veilig(naam)}</span><small>${wanneer ? veilig(wanneer) : aantallen[c]}</small></a>`;
+    return `<a class="boek-tegel${plek?.code === c ? ' hier' : ''}" href="#/boek/${c}" data-code="${c}"><span style="--n:${naam.length}">${veilig(naam)}</span><small>${wanneer ? veilig(wanneer) : aantallen[c]}</small></a>`;
   };
   // In Bijbelvolgorde een kopje boven elk deel (De wet, Geschiedenis, …).
   const deelNaam = Object.fromEntries(DELEN);
