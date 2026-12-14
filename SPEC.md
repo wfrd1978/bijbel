@@ -87,3 +87,4 @@ Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Ins
 | 2026-12-14 | Terug naar de startpagina: het huisje linksboven is vervangen door het woord 'Bijbel' (groen, zonder rondje), op alle pagina's; ook in de uitleg aangepast. |
 | 2026-12-14 | Het woord 'Bijbel' linksboven is weer weg: alleen het pijltje terug blijft, op alle pagina's. Uitleg aangepast. |
 | 2026-12-14 | BasisBijbel: tussenkopjes die midden in een alinea staan (bijv. 'Abram in Egypte', Genesis 12) liepen mee in de tekst; nu worden ze bij het inladen als kopje herkend en splitst de alinea daar. Werkt pas na opnieuw inladen van de BasisBijbel (vervangt alleen de tekst van die vertaling). |
+| 2026-12-14 | BasisBijbel: een alinea met een div erin brak halverwege af, waardoor de rest als nieuwe alinea begon met witruimte ervoor (bijv. vóór Matteüs 8:30). De app leest nu tot de bijbehorende </div>. Ook dit werkt pas na opnieuw inladen. |

@@ -106,6 +106,19 @@ function alineas(xhtml) {
 // zo'n div kan aan het eind van het stuk open blijven als het blok eromheen bij zijn </div> afbrak.
 const KOP_IN_TEKST = /<(h[3-6])\b[^>]*>([\s\S]*?)<\/\1>|<(div|p)\s+class="(?:s\d?|ms|heading\d?|sectionhead\w*|title\d?)"[^>]*>([\s\S]*?)<\/\3>|<div\s+class="(?:s\d?|ms|heading\d?|sectionhead\w*|title\d?)"[^>]*>([^<]*)$/g;
 
+// Waar de div sluit die net vóór positie 'van' openging (geneste divs tellen mee). Geeft de plek van
+// zijn </div>, of het einde van de tekst.
+function sluitDiv(html, van) {
+  const tag = /<div\b[^>]*>|<\/div>/g;
+  tag.lastIndex = van;
+  let diepte = 1;
+  for (let t; (t = tag.exec(html)); ) {
+    diepte += t[0][1] === '/' ? -1 : 1;
+    if (diepte === 0) return t.index;
+  }
+  return html.length;
+}
+
 // Eén hoofdstuk (XHTML uit de epub) -> { boek, code, hoofdstuk, blokken }.
 // Blokken: { k: 'kop', t } | { k: 'spreker', t } | { k: 'p', v: [[vers, tekst]] } | { k: 'q', r: [[[vers, tekst]], ...] }
 // regels: losse regels in de HTML zijn dichtregels (BasisBijbel).
@@ -154,6 +167,14 @@ export function leesHoofdstuk(xhtml, { regels = false, bestand = '' } = {}) {
   let vorige = 0;
   while ((r = patroon.exec(lijf))) {
     los(lijf.slice(vorige, r.index));
+    // Een alinea-div kan zelf weer divs bevatten: dan tot de bijbehorende </div> lezen, anders
+    // breekt de alinea halverwege af en begint de rest als nieuwe alinea (met witruimte ervoor).
+    if (r[4] != null) {
+      const open = r[0].indexOf('>') + 1;
+      const eind = sluitDiv(lijf, r.index + open);
+      r[4] = lijf.slice(r.index + open, eind);
+      patroon.lastIndex = Math.min(lijf.length, eind + 6);
+    }
     vorige = patroon.lastIndex;
     if (r[1] != null) blokken.push({ k: 'kop', t: tekstVan(r[1]).trim() });
     else if (r[2] != null) blokken.push({ k: 'spreker', t: tekstVan(r[2]).trim() });

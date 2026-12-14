@@ -88,6 +88,13 @@ describe('BasisBijbel-opmaak', () => {
       { k: 'p', v: [[10, 'Daarna.']] },
     ]);
   });
+  it('houdt een alinea met een div erin bij elkaar', () => {
+    const GENEST = '<body><div><h2>Genesis 12</h2><div class="x-continued"><span class="verseNum"> 1 </span>Een.<div class="iets">Twee.</div> Drie.<span class="verseNum"> 2 </span>Vier.\n</div><div class="x-continued"><span class="verseNum"> 3 </span>Vijf.\n</div></div></body>';
+    expect(leesHoofdstuk(GENEST, { regels: true }).blokken).toEqual([
+      { k: 'p', v: [[1, 'Een.Twee. Drie.'], [2, 'Vier.']] },
+      { k: 'p', v: [[3, 'Vijf.']] },
+    ]);
+  });
   it('herkent de BasisBijbel aan de titel', () => {
     expect(vertalingNaam('BasisBijbel')).toEqual({ kort: 'BB', telling: 'bb' });
   });
