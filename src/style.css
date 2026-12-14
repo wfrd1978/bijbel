@@ -760,7 +760,7 @@ main > .tegels { animation-delay: 0.22s; }
 .ul-beeld svg { width: 54px; height: 54px; fill: none; stroke: #f3cf6b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
 .ul-beeld-0 { background: none; box-shadow: none; overflow: visible; }
 .ul-beeld-0::after { display: none; }
-.ul-beeld-0 img { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 12px 30px rgb(15 61 46 / 0.25); }
+.ul-beeld-0 svg { stroke: none; width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 12px 30px rgb(15 61 46 / 0.25); }
 .uitleg h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 24px 0 14px; }
 .ul-lijst li { box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
 .ul-lijst li b { color: var(--accent); }

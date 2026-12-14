@@ -11,6 +11,7 @@ import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } fro
 import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
+import { logo } from './logo.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
@@ -213,7 +214,7 @@ async function toonStart(kies = {}) {
       .join('');
   app.innerHTML = `
     <header class="kop">
-      <h1 class="merk"><img class="merk-logo" src="icons/logo.svg" alt="" width="40" height="40" /><span class="merk-woord">Bijbel</span></h1>
+      <h1 class="merk">${logo('merk-logo', 40)}<span class="merk-woord">Bijbel</span></h1>
       <div class="kop-rechts"><button class="rond-knop zoek-knop" aria-label="Zoeken" aria-expanded="false" aria-controls="zoekvak">${VERGROOTGLAS}</button><a class="rond-knop" href="#/aantekeningen" aria-label="Aantekeningen">${NOTITIE}</a><a class="rond-knop" href="#/vertalingen" aria-label="Instellingen">${TANDWIEL}</a></div>
     </header>
     <div class="zoekvak" id="zoekvak" hidden><input type="search" id="zoek" placeholder="Zoek, bijvoorbeeld Jesaja 58" autocomplete="off" enterkeyhint="go" /></div>
@@ -920,7 +921,7 @@ function toonWelkom() {
   }
   app.innerHTML = `
     <div class="welkom">
-      <img class="logo" src="icons/logo.svg" alt="" width="96" height="96" />
+      ${logo('logo', 96)}
       <h1>Bijbel</h1>
       <p class="payoff">Rustig lezen, met je eigen aantekeningen.</p>
       <section class="kaart">
@@ -1035,7 +1036,7 @@ async function toonVertalingen() {
 // Boven elk scherm een rustig beeld: een groene tegel met een gouden teken.
 const lijn = (d) => `<svg viewBox="0 0 48 48"><path d="${d}"/></svg>`;
 const UITLEG_BEELD = [
-  '<img src="icons/logo.svg" alt="" width="72" height="72" />',
+  logo('', 96),
   lijn('M24 13c-4-3-10-4-16-3v25c6-1 12 0 16 3 4-3 10-4 16-3V10c-6-1-12 0-16 3zM24 13v25'),
   lijn('M12 36l4-1 19-19a3 3 0 0 0-4-4L12 31zM29 14l4 4M12 40h24'),
   lijn('M8 12h13v26H8zM27 12h13v26H27zM11 18h7M11 23h7M11 28h5M30 18h7M30 23h7M30 28h5'),

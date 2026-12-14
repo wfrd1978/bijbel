@@ -1,3 +1,4 @@
+import { logo } from './logo.js';
 // Het eerste scherm (stap 1): naam, korte uitleg en, in Safari, hoe je de app op het beginscherm zet.
 export function welkom({ versie = '', opBeginscherm = false } = {}) {
   const uitleg = opBeginscherm
@@ -13,7 +14,7 @@ export function welkom({ versie = '', opBeginscherm = false } = {}) {
       </section>`;
   return `
     <div class="welkom">
-      <img class="logo" src="icons/logo.svg" alt="" width="112" height="112" />
+      ${logo('logo', 112)}
       <h1>Bijbel</h1>
       <p class="payoff">Rustig lezen, met je eigen aantekeningen.</p>
       ${uitleg}
