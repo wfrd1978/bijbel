@@ -1,4 +1,4 @@
-// Statistieken bij het leesplan (overgenomen uit Uitgelezen, zonder podcast) en je leesmomenten:
+// Statistieken bij het leesplan (overgenomen uit Uitgelezen, met de podcast) en je leesmomenten:
 // wanneer je in de app las. Alles staat alleen op dit apparaat en gaat mee in de backup.
 // Geen reeksen of druk: alleen terugkijken.
 import { db } from './db.js';
@@ -36,6 +36,14 @@ export function registreerIn(s, dag, soorten, { aan = true, hoe = 'elders', vert
 }
 export async function registreer(dag, soorten, opties) {
   return bewaar(registreerIn(await statistiek(), dag, soorten, opties));
+}
+
+// Geluisterde seconden (podcast) optellen bij vandaag.
+export async function telGeluisterd(sec, dag = vandaagIso()) {
+  const s = await statistiek();
+  s.luisteren = { ...(s.luisteren ?? {}) };
+  s.luisteren[dag] = Math.round((s.luisteren[dag] ?? 0) + sec);
+  return bewaar(s);
 }
 
 // Woorden in een hoofdstuk (of alleen de gekozen verzen).

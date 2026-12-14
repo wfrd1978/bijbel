@@ -11,6 +11,7 @@ import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } fro
 import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
+import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
@@ -1081,7 +1082,7 @@ async function toonUitleg(stap = 0) {
     },
     {
       titel: 'Leesplan',
-      tekst: `<p><b>De Bijbel in twee jaar</b>: elke dag een gedeelte uit het Oude en het Nieuwe Testament. Op de startpagina staat dan een kaart met het gedeelte van vandaag; na het lezen vink je het af. Bij het leesplan horen ook je statistieken: wanneer en hoeveel je leest.</p>
+      tekst: `<p><b>De Bijbel in twee jaar</b>: elke dag een gedeelte uit het Oude en het Nieuwe Testament. Op de startpagina staat dan een kaart met het gedeelte van vandaag, met de Bijbelpodcast om te luisteren; na het lezen of luisteren vink je het af. Bij het leesplan horen ook je statistieken: wanneer en hoeveel je leest.</p>
         <label class="schakel-rij ul-schakel">
           <span><strong>Ik doe mee met het leesplan</strong><small>Uitzetten mag altijd: je voortgang blijft bewaard.</small></span>
           <input type="checkbox" class="schakel" id="ul-plan"${leesplanAan() ? ' checked' : ''} />
@@ -1398,7 +1399,7 @@ async function toonStatistieken() {
     ? [
         ['Gelezen', plan.bladzijden ? `ongeveer ${getal(plan.bladzijden)} ${plan.bladzijden === 1 ? 'bladzijde' : 'bladzijden'}` : '—', plan.woorden ? `${getal(plan.woorden)} woorden` : 'telt zodra je in de app een gedeelte voltooit'],
         ['Zo gedaan', [['gelezen', 'in de app'], ['elders', 'ergens anders'], ['geluisterd', 'geluisterd'], ['onbekend', 'van vóór de statistieken']].filter(([k]) => plan.hoe[k]).map(([k, w]) => `${plan.hoe[k]} ${w}`).join(' · ') || '—', 'gedeelten van het leesplan'],
-        ...(plan.minuten ? [['Geluisterd', `${getal(plan.minuten)} minuten`, 'Basisbijbel, via de podcast in Uitgelezen']] : []),
+        ...(plan.minuten ? [['Geluisterd', `${getal(plan.minuten)} minuten`, 'de Bijbelpodcast (BasisBijbel)']] : []),
         ['Vertalingen', Object.entries(plan.vertalingen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${veilig(k)} ${n}×`).join(' · ') || '—', ''],
         ['Leesdagen', plan.start ? `${plan.leesdagen} van ${plan.periodeDagen}` : '—', plan.start ? `sinds ${dagMaand(plan.start)}` : ''],
         ['Even niet gelezen', plan.zonderLezen ? `${plan.zonderLezen} ${plan.zonderLezen === 1 ? 'dag' : 'dagen'}` : 'geen dag', p ? `langste pauze ${p.dagen} ${p.dagen === 1 ? 'dag' : 'dagen'} (${p.van === p.tot ? dagMaand(p.van) : `${dagMaand(p.van)} – ${dagMaand(p.tot)}`})` : ''],
@@ -1507,6 +1508,7 @@ async function planKaart(info) {
         nu.klaar
           ? ''
           : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>
+      ${spelerHtml(e)}
       <div class="bk-voet">
         <button class="bk-vink">✓ Gelezen</button>
         <span class="bk-teller">${klaar} van ${DAGEN} dagen</span>
@@ -1514,14 +1516,17 @@ async function planKaart(info) {
       }
     </section>`;
 }
-function koppelPlanKaart() {
+async function koppelPlanKaart() {
   const kaart = app.querySelector('.bijbel-kaart');
-  kaart?.querySelector('.bk-vink')?.addEventListener('click', async () => {
-    const rooster = await haalRooster();
+  if (!kaart) return;
+  const rooster = await haalRooster();
+  koppelSpeler(kaart, rooster?.[Number(kaart.dataset.dag) - 1]);
+  kaart.querySelector('.bk-vink')?.addEventListener('click', async () => {
     const e = rooster?.[Number(kaart.dataset.dag) - 1];
     if (!e) return;
     await markeer(e.d, delenVan(e));
-    await registreer(e.d, delenVan(e), { hoe: 'elders' }).catch(() => {});
+    // Minstens 80% van de podcast gehoord: telt als geluisterd.
+    await registreer(e.d, delenVan(e), { hoe: geluisterd(e.d) ? 'geluisterd' : 'elders' }).catch(() => {});
     melding(`Dag ${e.d} gelezen`);
     toonStart();
   });

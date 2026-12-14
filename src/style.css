@@ -850,3 +850,18 @@ main > .tegels { animation-delay: 0.22s; }
 @keyframes os-legger { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes os-glans { from { transform: translateX(0) rotate(18deg); opacity: 1; } to { transform: translateX(900px) rotate(18deg); opacity: 1; } }
 .os-logo { transition: transform 0.45s ease; } .opstart.weg .os-logo { transform: scale(1.08); }
+
+/* Podcastspeler op de leesplankaart (zoals in Uitgelezen) */
+.bk-speler { margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 16px; background: rgb(255 255 255 / 0.09); border: 1px solid rgb(255 255 255 / 0.1); }
+.bk-speel { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--bk-goud); color: #1d1a12; cursor: pointer; box-shadow: 0 3px 10px rgb(0 0 0 / 0.2); }
+.bk-speel svg { width: 18px; height: 18px; fill: currentColor; }
+.bk-spoor { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.bk-tekst { font-size: 13px; font-weight: 600; color: var(--bk-zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-balk { height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.2); overflow: hidden; }
+.bk-balk i { display: block; height: 100%; width: 0; background: var(--bk-goud); transition: width 0.3s linear; }
+.bk-knoppen { display: flex; align-items: center; }
+.bk-knoppen button { display: flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--bk-licht); cursor: pointer; width: 38px; height: 38px; padding: 0; }
+.bk-knoppen svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bk-begin svg { width: 16px; height: 16px; fill: currentColor; }
+.bk-geen { margin: 10px 0 0; font-size: 13px; color: var(--bk-zacht); }
+.bk-vink.licht-op { background: var(--bk-goud); border-color: var(--bk-goud); color: #1d1a12; }
