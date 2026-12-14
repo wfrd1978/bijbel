@@ -1042,3 +1042,6 @@ main > .tegels { animation-delay: 0.22s; }
 .backup-herinnering button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 4px; color: var(--zacht); }
 .backup-herinnering .bh-maak { padding: 7px 14px; border-radius: 999px; background: var(--accent); color: #fff; }
 
+
+/* Alinea direct na alinea: minder witruimte, zodat de tekst rustig doorloopt (vooral de BasisBijbel heeft veel korte alinea's). Voor kopjes en dichtregels blijft de ruimte zoals hij was. */
+.tekst p:not([class]):has(+ p:not([class])) { margin-bottom: 0.3em; }
