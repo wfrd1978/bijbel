@@ -955,3 +955,13 @@ main > .tegels { animation-delay: 0.22s; }
 .leeslint { position: absolute; left: -17px; width: 9px; height: 30px; background: linear-gradient(180deg, #e2b43a, #c99a1e); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); margin-top: -4px; animation: lint-in 0.6s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top; }
 @keyframes lint-in { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 600px) { .leeslint { left: -15px; width: 8px; height: 26px; } }
+
+/* Over dit boek: korte inleiding en kernvers onder de hoofdstukken */
+.boek-over { margin-top: 28px; margin-bottom: 40px; padding: 18px 20px !important; background: var(--papier); border: 1px solid var(--papier-rand); border-radius: 18px; max-width: calc(920px - 48px) !important; }
+@media (max-width: 920px) { .boek-over { margin-left: 24px !important; margin-right: 24px !important; } }
+.bo-label { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--goud); margin-bottom: 8px; }
+.boek-over p { margin: 0; font-size: 17px; line-height: 1.55; }
+.bo-kern { display: block; margin-top: 16px; padding: 14px 16px; border-left: 3px solid var(--goud); background: color-mix(in srgb, var(--goud) 8%, transparent); border-radius: 0 12px 12px 0; color: var(--tekst); text-decoration: none; }
+.bo-kern q { display: block; font-size: 17px; line-height: 1.55; font-style: italic; quotes: '“' '”'; }
+.bo-kern small { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--accent); }
+.boek-titel p { margin: 16px 0 0; font-family: var(--letterfam); font-size: 0.72em; line-height: 1.55; color: var(--zacht); max-width: 36em; }

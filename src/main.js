@@ -12,6 +12,7 @@ import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, h
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { logo } from './logo.js';
+import { INLEIDINGEN, kernvers } from './inleidingen.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
@@ -366,8 +367,23 @@ async function toonBoek(code) {
     <div class="hoofdstukken">${Array.from(
       { length: aantallen[code] },
       (_, n) => `<a href="#/lees/${code}/${n + 1}"${plek?.code === code && plek.hoofdstuk === n + 1 ? ' class="hier"' : ''}>${n + 1}</a>`
-    ).join('')}</div>`;
+    ).join('')}</div>
+    ${await overDitBoek(code, aantallen)}`;
   window.scrollTo(0, 0);
+}
+
+// Onder de hoofdstukken: een korte inleiding en het kernvers, uit je eigen vertaling.
+async function overDitBoek(code, aantallen) {
+  const inl = INLEIDINGEN[code];
+  if (!inl) return '';
+  const kv = kernvers(code);
+  let kern = '';
+  if (kv && kv.hoofdstuk <= (aantallen[code] ?? 0)) {
+    const blokken = await hoofdstuk(kv.code, kv.hoofdstuk).catch(() => null);
+    const tekst = blokken ? versTekst(blokken, kv.vers) : '';
+    if (tekst) kern = `<a class="bo-kern" href="#/lees/${kv.code}/${kv.hoofdstuk}" data-vers="${kv.vers}"><q>${veilig(tekst)}</q><small>${veilig(boekNaam(code))} ${kv.hoofdstuk}:${kv.vers} ›</small></a>`;
+  }
+  return `<section class="boek-over"><span class="bo-label">Over dit boek</span><p>${veilig(inl[0])}</p>${kern}</section>`;
 }
 
 // --- De lezer ---
@@ -665,7 +681,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       if (c === code) break;
     }
     const nt = BIJBELBOEKEN.findIndex(([c]) => c === code) >= BIJBELBOEKEN.findIndex(([c]) => c === EERSTE_NT);
-    titel = `<header class="boek-titel"><span>${nt ? 'Nieuwe Testament' : 'Oude Testament'}${deel ? ` · ${veilig(deel)}` : ''}</span><h2>${veilig(boekNaam(code))}</h2><i aria-hidden="true"></i></header>`;
+    titel = `<header class="boek-titel"><span>${nt ? 'Nieuwe Testament' : 'Oude Testament'}${deel ? ` · ${veilig(deel)}` : ''}</span><h2>${veilig(boekNaam(code))}</h2><i aria-hidden="true"></i>${INLEIDINGEN[code] ? `<p>${veilig(INLEIDINGEN[code][0])}</p>` : ''}</header>`;
   }
   // Aan het eind van het hoofdstuk een dunne gouden sierlijn met een klein kruis, zoals in een gedrukte Bijbel.
   const sier = blokken ? '<div class="hoofdstuk-eind" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 4v16M7 9h10"/></svg><i></i></div>' : '';
