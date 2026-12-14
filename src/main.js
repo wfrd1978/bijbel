@@ -60,6 +60,27 @@ const NOTITIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3
 const DEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="m8 7.5 4-4 4 4"/><path d="M7 11H5.5v9.5h13V11H17"/></svg>';
 const PRULLENBAK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>';
 
+// Een dag van het leesplan voltooid: kort een gouden vinkje dat zich tekent, met 'Dag N gelezen'.
+// Bij 'minder beweging' alleen de gewone melding.
+function viering(dag) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return melding(`Dag ${dag} gelezen`);
+  document.querySelector('.viering')?.remove();
+  const v = document.createElement('div');
+  v.className = 'viering';
+  v.setAttribute('role', 'status');
+  v.innerHTML = `<div class="vi-kaart"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="vi-ring" cx="32" cy="32" r="28"/><path class="vi-vink" d="M20 33l8 8 16-17"/></svg><strong>Dag ${Number(dag)} gelezen</strong></div>`;
+  document.body.append(v);
+  const weg = () => {
+    v.classList.add('weg');
+    setTimeout(() => v.remove(), 400);
+  };
+  const klok = setTimeout(weg, 1700);
+  v.addEventListener('click', () => {
+    clearTimeout(klok);
+    weg();
+  });
+}
+
 function melding(tekst) {
   let m = document.getElementById('melding');
   if (!m) {
@@ -630,7 +651,10 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
   // Het leesplanvak staat onder de tekst, in dezelfde kolom.
-  const tekstMetPlan = planHtml ? tekstHtml.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstHtml;
+  // Aan het eind van het hoofdstuk een dunne gouden sierlijn met een klein kruis, zoals in een gedrukte Bijbel.
+  const sier = blokken ? '<div class="hoofdstuk-eind" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 4v16M7 9h10"/></svg><i></i></div>' : '';
+  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}</article>`);
+  const tekstMetPlan = planHtml ? tekstMetSier.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstMetSier;
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
     <header class="kop lezer-kop">
@@ -684,7 +708,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     await registreer(e.d, [p.soort], { hoe: 'gelezen', vertaling: info.kort, woorden: await woordenVan(e[p.soort], info.telling) }).catch(() => {});
     const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
     if (ander) return gaNaarGedeelte(e[ander], info.telling);
-    melding(`Dag ${e.d} gelezen.`);
+    viering(e.d);
     location.hash = '#/leesplan';
   });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
@@ -1564,7 +1588,7 @@ async function koppelPlanKaart() {
     await markeer(e.d, delenVan(e));
     // Minstens 80% van de podcast gehoord: telt als geluisterd.
     await registreer(e.d, delenVan(e), { hoe: geluisterd(e.d) ? 'geluisterd' : 'elders' }).catch(() => {});
-    melding(`Dag ${e.d} gelezen`);
+    viering(e.d);
     toonStart();
   });
 }

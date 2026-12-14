@@ -910,3 +910,28 @@ main > .tegels { animation-delay: 0.22s; }
   .kb-kleuren { flex: none; }
 }
 @media (max-width: 360px) { .kb-onder { flex-wrap: wrap; } .kb-onder .kb-maak { flex: 1; } }
+
+/* Gouden sierlijn aan het eind van een hoofdstuk */
+.hoofdstuk-eind { clear: both; display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2.2em auto 1em; max-width: 260px; color: var(--goud); }
+.hoofdstuk-eind i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--goud) 70%, transparent)); }
+.hoofdstuk-eind i:last-child { transform: scaleX(-1); }
+.hoofdstuk-eind svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.naast-tekst .hoofdstuk-eind { grid-column: 1 / -1; }
+
+/* Dag voltooid: een gouden vinkje dat zich tekent */
+.viering { position: fixed; inset: 0; z-index: 250; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 0.12); animation: vi-in 0.2s ease both; transition: opacity 0.35s; }
+.viering.weg { opacity: 0; }
+.vi-kaart { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 34px 24px; border-radius: 26px; background: linear-gradient(160deg, #134a37, #0f3d2e 60%, #1d6650); color: #fff; box-shadow: 0 20px 50px rgb(15 61 46 / 0.35); animation: vi-kaart 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
+.vi-kaart svg { width: 84px; height: 84px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.vi-ring { stroke: #f3cf6b; stroke-width: 3.5; stroke-dasharray: 176; stroke-dashoffset: 176; transform: rotate(-90deg); transform-origin: center; animation: vi-teken 0.6s 0.15s ease-out forwards; }
+.vi-vink { stroke: #f3cf6b; stroke-width: 5; stroke-dasharray: 40; stroke-dashoffset: 40; animation: vi-teken 0.35s 0.65s ease-out forwards; }
+.vi-kaart strong { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; opacity: 0; animation: vi-in 0.3s 0.75s ease forwards; }
+@keyframes vi-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vi-kaart { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes vi-teken { to { stroke-dashoffset: 0; } }
+
+/* De ring op de leesplankaart vult zich zacht bij het openen */
+.bk-ring-vol { animation: ring-vul 0.9s 0.2s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+@keyframes ring-vul { from { stroke-dasharray: 0 151; } }
+#app.stil .bk-ring-vol { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bk-ring-vol { animation: none; } }
