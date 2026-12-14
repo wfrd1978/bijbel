@@ -373,7 +373,7 @@ async function toonBoek(code) {
   const plek = lees('leesplek');
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>${veilig(boekNaam(code))}</h1>
 
     </header>
@@ -743,7 +743,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   app.innerHTML = `
     <header class="kop lezer-kop">
       <a class="rond-knop" href="${vorigePagina(`#/boek/${code}`)}" aria-label="Terug">${PIJL_TERUG}</a>
-      <a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      
       <h1 class="lezer-titel">${veilig(boekNaam(code))} ${nr}</h1>
       <div class="kop-rechts">
         <button class="rond-knop aa-knop" aria-label="Letter en weergave" aria-expanded="false"><small>A</small>A</button>
@@ -972,7 +972,7 @@ async function toonAantekeningen() {
   const volgorde = lees('aantVolgorde', 'bijbel') === 'nieuwste' ? 'nieuwste' : 'bijbel';
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Aantekeningen</h1>
       <div class="kop-rechts"><span class="zacht">${alle.length}</span></div>
     </header>
@@ -1113,7 +1113,7 @@ async function toonVertalingen() {
   const standaard = alle.some((v) => v.id === lees('standaard')) ? lees('standaard') : info?.id;
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Instellingen</h1>
     </header>
     <section class="blok inst">
@@ -1232,7 +1232,7 @@ async function toonUitleg(stap = 0) {
         <li><b>Bladeren</b>: veeg naar links of rechts, of gebruik Vorig en Volgend onderaan.</li>
         <li><b>Zoeken</b>: tik op het vergrootglas en typ bijvoorbeeld <i>jes 58</i> of <i>psalm 23</i>.</li>
         <li><b>Aa</b> in de lezer: letters groter of kleiner, en licht of donker.</li>
-        <li>Met <b>Bijbel</b> linksboven ga je terug naar de startpagina.</li></ul>`,
+        <li>Met het <b>pijltje</b> linksboven ga je een stap terug.</li></ul>`,
     },
     {
       titel: 'Aantekeningen',
@@ -1472,7 +1472,7 @@ async function toonLeesplan() {
   const info = await bijbelInfo();
   const [rooster, v] = await Promise.all([haalRooster(), planVoortgang()]);
   if (!rooster) {
-    app.innerHTML = `<header class="kop"><a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
+    app.innerHTML = `<header class="kop"><a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><h1>Leesplan</h1></header><p class="zacht">Het leesplan kon niet worden geladen. Probeer het later opnieuw.</p>`;
     return;
   }
   const t = info?.telling;
@@ -1506,7 +1506,7 @@ async function toonLeesplan() {
   };
   app.innerHTML = `
     <header class="kop">
-      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      <a class="rond-knop" href="${vorigePagina('#/')}" aria-label="Terug">${PIJL_TERUG}</a>
       <h1>Leesplan</h1>
     </header>
     <section class="lp-pagina">
@@ -1611,7 +1611,7 @@ async function toonStatistieken() {
     : [];
   app.innerHTML = `
     <header class="kop">
-      <button class="rond-knop terug-knop" aria-label="Terug">${PIJL_TERUG}</button><a class="huis-knop" href="#/" aria-label="Naar de startpagina">Bijbel</a>
+      <button class="rond-knop terug-knop" aria-label="Terug">${PIJL_TERUG}</button>
       <h1>Statistieken</h1>
     </header>
     <section class="st-pagina">

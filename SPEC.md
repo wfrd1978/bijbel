@@ -85,3 +85,4 @@ Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Ins
 | 2026-12-14 | Tweede ronde schilderijen, alleen grote meesters: 21 erbij (nu 84), van Rembrandt, Michelangelo, Caravaggio, Rubens, Bruegel, Rafaël, El Greco, Veronese, Tintoretto, Murillo, Giotto en Van Eyck; hooguit twee per hoofdstuk. Weer nagekeken via een tijdelijk GitHub-proces, dat daarna is verwijderd. |
 | 2026-12-14 | Backup maken via het deelmenu getest en goed. |
 | 2026-12-14 | Terug naar de startpagina: het huisje linksboven is vervangen door het woord 'Bijbel' (groen, zonder rondje), op alle pagina's; ook in de uitleg aangepast. |
+| 2026-12-14 | Het woord 'Bijbel' linksboven is weer weg: alleen het pijltje terug blijft, op alle pagina's. Uitleg aangepast. |

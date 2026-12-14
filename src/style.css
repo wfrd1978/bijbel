@@ -1042,6 +1042,3 @@ main > .tegels { animation-delay: 0.22s; }
 .backup-herinnering button { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 4px; color: var(--zacht); }
 .backup-herinnering .bh-maak { padding: 7px 14px; border-radius: 999px; background: var(--accent); color: #fff; }
 
-/* Terug naar de startpagina: het woord 'Bijbel' in plaats van een huisje */
-.huis-knop { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 6px 0 2px; color: var(--accent); font-size: 17px; font-weight: 600; text-decoration: none; }
-.lezer-kop .huis-knop { height: 40px; }
