@@ -865,3 +865,8 @@ main > .tegels { animation-delay: 0.22s; }
 .bk-begin svg { width: 16px; height: 16px; fill: currentColor; }
 .bk-geen { margin: 10px 0 0; font-size: 13px; color: var(--bk-zacht); }
 .bk-vink.licht-op { background: var(--bk-goud); border-color: var(--bk-goud); color: #1d1a12; }
+
+/* Groot gouden hoofdstuknummer aan het begin van het hoofdstuk, zoals in een gedrukte Bijbel */
+.hoofdstuk-nr { float: left; font-family: var(--letterfam); font-size: 3.3em; line-height: 0.82; font-weight: 800; letter-spacing: -0.03em; color: var(--goud); margin: 0.06em 0.14em -0.05em 0; font-variant-numeric: lining-nums; }
+.poezie .regel:has(.hoofdstuk-nr) { text-indent: 0; padding-left: 0; }
+.poezie:has(.hoofdstuk-nr) .regel:nth-child(-n+3) { padding-left: 0; text-indent: 0; }

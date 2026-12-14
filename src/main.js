@@ -352,8 +352,17 @@ function letterGrootte() {
 }
 
 // Blokken van een hoofdstuk -> HTML: kopjes, alinea's en dichtregels met versnummers.
-export function hoofdstukHtml(blokken) {
-  const vers = (v, t) => `<span class="vers"${v != null ? ` data-v="${veilig(String(v))}"` : ''}>${v != null ? `<sup>${veilig(String(v))}</sup>` : ''}${veilig(t)}</span> `;
+// Met nr: het hoofdstuknummer groot en goud aan het begin, op de plek van versnummer 1.
+export function hoofdstukHtml(blokken, nr = null) {
+  let groot = nr != null;
+  const vers = (v, t) => {
+    let nummer = v != null ? `<sup>${veilig(String(v))}</sup>` : '';
+    if (groot && v != null) {
+      groot = false;
+      if (String(v).split('-')[0] === '1') nummer = `<span class="hoofdstuk-nr" aria-label="Hoofdstuk ${nr}, vers 1">${nr}</span>`;
+    }
+    return `<span class="vers"${v != null ? ` data-v="${veilig(String(v))}"` : ''}>${nummer}${veilig(t)}</span> `;
+  };
   let html = '';
   for (const b of blokken) {
     if (b.k === 'kop') html += `<h3 class="tussenkop">${veilig(b.t)}</h3>`;
@@ -611,7 +620,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
         naast,
         await Promise.all(naast.map((v, i) => (i === 0 ? blokken : hoofdstuk(code, nr, v.id).catch(() => null))))
       )
-    : `<article class="tekst">${blokken ? hoofdstukHtml(blokken) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}</article>`;
+    : `<article class="tekst">${blokken ? hoofdstukHtml(blokken, nr) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}</article>`;
   const notities = sorteerAantekeningen((await aantekeningen()).filter((a) => a.code === code && a.hoofdstuk === nr));
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
