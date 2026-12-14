@@ -13,7 +13,6 @@ import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { logo } from './logo.js';
 import { INLEIDINGEN, kernvers } from './inleidingen.js';
-import { vraagBij } from './vragen.js';
 import { ACHTERGROND } from './achtergrond.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
@@ -694,7 +693,8 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   // Aan het eind van het hoofdstuk een dunne gouden sierlijn met een klein kruis, zoals in een gedrukte Bijbel.
   const sier = blokken ? '<div class="hoofdstuk-eind" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M12 4v16M7 9h10"/></svg><i></i></div>' : '';
   // Daaronder, als er een is: één vraag om de tekst op je eigen leven toe te passen.
-  const vraag = blokken ? vraagBij(code, nr) : null;
+  // De vragen staan in een apart bestand, dat pas geladen wordt als je leest.
+  const vraag = blokken ? await import('./vragen.js').then((m) => m.vraagBij(code, nr, info.telling)).catch(() => null) : null;
   const overdenk = vraag
     ? `<details class="overdenk"><summary><span>Om over na te denken</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>${veilig(vraag)}</p><button class="overdenk-schrijf" data-overdenk>Schrijf je antwoord</button></details>`
     : '';
