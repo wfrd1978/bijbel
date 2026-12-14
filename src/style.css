@@ -1014,3 +1014,16 @@ main > .tegels { animation-delay: 0.22s; }
 .boek-tegel { container-type: inline-size; }
 .boek-tegel { flex-wrap: wrap; row-gap: 2px; align-items: center; }
 .boek-tegel span { white-space: nowrap; min-width: 0; font-size: max(13px, min(1em, calc((100cqi - 30px) / (var(--n, 10) * 0.56)))); }
+
+/* Over dit boek: boven de hoofdstukken, ingeklapt. */
+.boek-over { margin-top: 4px; margin-bottom: 18px; padding: 0 !important; }
+.boek-over summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.boek-over summary::-webkit-details-marker { display: none; }
+.boek-over summary .bo-label { margin: 0; }
+.boek-over summary svg { width: 18px; height: 18px; fill: none; stroke: var(--goud); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+.boek-over[open] summary svg { transform: rotate(180deg); }
+.bo-inhoud { padding: 0 20px 18px; animation: overdenk-in .3s ease both; }
+.bo-inhoud dl { margin: 6px 0 0; }
+.bo-inhoud dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); margin-top: 16px; }
+.bo-inhoud dd { margin: 4px 0 0; font-size: 16px; line-height: 1.55; }
+.boek-over .bo-bron { margin-top: 18px; font-size: 13px; color: var(--zacht); font-style: italic; }

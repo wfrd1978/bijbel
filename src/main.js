@@ -366,15 +366,15 @@ async function toonBoek(code) {
 
     </header>
     <p class="zacht ondertitel">${aantallen[code]} ${aantallen[code] === 1 ? 'hoofdstuk' : 'hoofdstukken'}</p>
+    ${await overDitBoek(code, aantallen)}
     <div class="hoofdstukken">${Array.from(
       { length: aantallen[code] },
       (_, n) => `<a href="#/lees/${code}/${n + 1}"${plek?.code === code && plek.hoofdstuk === n + 1 ? ' class="hier"' : ''}>${n + 1}</a>`
-    ).join('')}</div>
-    ${await overDitBoek(code, aantallen)}`;
+    ).join('')}</div>`;
   window.scrollTo(0, 0);
 }
 
-// Onder de hoofdstukken: een korte inleiding en het kernvers, uit je eigen vertaling.
+// Boven de hoofdstukken: een korte inleiding, het kernvers uit je eigen vertaling en de achtergrond.
 async function overDitBoek(code, aantallen) {
   const inl = INLEIDINGEN[code];
   if (!inl) return '';
@@ -385,13 +385,12 @@ async function overDitBoek(code, aantallen) {
     const tekst = blokken ? versTekst(blokken, kv.vers) : '';
     if (tekst) kern = `<a class="bo-kern" href="#/lees/${kv.code}/${kv.hoofdstuk}" data-vers="${kv.vers}"><q>${veilig(tekst)}</q><small>${veilig(boekNaam(code))} ${kv.hoofdstuk}:${kv.vers} ›</small></a>`;
   }
-  // Achtergrond: schrijver, tijd, lezers en wat bijzonder is, ingeklapt onder het kernvers.
+  // Achtergrond: schrijver, tijd, lezers en wat bijzonder is.
   const ag = ACHTERGROND[code];
   const rijen = ag ? [['Schrijver', ag.schrijver], ['Tijd', ag.tijd], ['Voor wie', ag.lezers], ['Bijzonder', ag.bijzonder]].filter(([, t]) => t) : [];
-  const meer = rijen.length
-    ? `<details class="bo-meer"><summary>Achtergrond<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${rijen.map(([k, t]) => `<dt>${k}</dt><dd>${veilig(t)}</dd>`).join('')}</dl><p class="bo-bron">Zelf geschreven. Wat traditie of inschatting is, staat er zo bij.</p></details>`
-    : '';
-  return `<section class="boek-over"><span class="bo-label">Over dit boek</span><p>${veilig(inl[0])}</p>${kern}${meer}</section>`;
+  const meer = rijen.length ? `<dl>${rijen.map(([k, t]) => `<dt>${k}</dt><dd>${veilig(t)}</dd>`).join('')}</dl>` : '';
+  // Boven de hoofdstukken, altijd ingeklapt: je kiest zelf of je het leest.
+  return `<details class="boek-over"><summary><span class="bo-label">Over dit boek</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="bo-inhoud"><p>${veilig(inl[0])}</p>${kern}${meer}<p class="bo-bron">Deze inleiding is geschreven door AI.</p></div></details>`;
 }
 
 // Een schilderij groot in beeld, op een donkere achtergrond. Tik of veeg om te sluiten.
