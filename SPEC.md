@@ -86,3 +86,4 @@ Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Ins
 | 2026-12-14 | Backup maken via het deelmenu getest en goed. |
 | 2026-12-14 | Terug naar de startpagina: het huisje linksboven is vervangen door het woord 'Bijbel' (groen, zonder rondje), op alle pagina's; ook in de uitleg aangepast. |
 | 2026-12-14 | Het woord 'Bijbel' linksboven is weer weg: alleen het pijltje terug blijft, op alle pagina's. Uitleg aangepast. |
+| 2026-12-14 | BasisBijbel: tussenkopjes die midden in een alinea staan (bijv. 'Abram in Egypte', Genesis 12) liepen mee in de tekst; nu worden ze bij het inladen als kopje herkend en splitst de alinea daar. Werkt pas na opnieuw inladen van de BasisBijbel (vervangt alleen de tekst van die vertaling). |

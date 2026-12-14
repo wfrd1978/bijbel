@@ -80,6 +80,14 @@ describe('BasisBijbel-opmaak', () => {
       { k: 'q', r: [[[1, 'Regel een.']], [[null, 'Regel twee.']], [[2, 'Regel drie.']]] },
     ]);
   });
+  it('haalt een tussenkopje midden in een alinea eruit', () => {
+    const MIDDEN = '<body><div><h2>Genesis 12</h2><div class="x-continued"><span class="verseNum"> 9 </span>Naar het zuiden.<h3>Een kopje</h3><span class="verseNum"> 10 </span>Daarna.\n</div></div></body>';
+    expect(leesHoofdstuk(MIDDEN, { regels: true }).blokken).toEqual([
+      { k: 'p', v: [[9, 'Naar het zuiden.']] },
+      { k: 'kop', t: 'Een kopje' },
+      { k: 'p', v: [[10, 'Daarna.']] },
+    ]);
+  });
   it('herkent de BasisBijbel aan de titel', () => {
     expect(vertalingNaam('BasisBijbel')).toEqual({ kort: 'BB', telling: 'bb' });
   });

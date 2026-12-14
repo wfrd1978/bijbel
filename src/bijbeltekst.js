@@ -102,6 +102,10 @@ function alineas(xhtml) {
   return blokken;
 }
 
+// Een kopje binnen een stuk tekst: <h3> (kop) of <h4> (spreker), of een div/p met de soort van een kop;
+// zo'n div kan aan het eind van het stuk open blijven als het blok eromheen bij zijn </div> afbrak.
+const KOP_IN_TEKST = /<(h[3-6])\b[^>]*>([\s\S]*?)<\/\1>|<(div|p)\s+class="(?:s\d?|ms|heading\d?|sectionhead\w*|title\d?)"[^>]*>([\s\S]*?)<\/\3>|<div\s+class="(?:s\d?|ms|heading\d?|sectionhead\w*|title\d?)"[^>]*>([^<]*)$/g;
+
 // Eén hoofdstuk (XHTML uit de epub) -> { boek, code, hoofdstuk, blokken }.
 // Blokken: { k: 'kop', t } | { k: 'spreker', t } | { k: 'p', v: [[vers, tekst]] } | { k: 'q', r: [[[vers, tekst]], ...] }
 // regels: losse regels in de HTML zijn dichtregels (BasisBijbel).
@@ -128,10 +132,23 @@ export function leesHoofdstuk(xhtml, { regels = false, bestand = '' } = {}) {
   lijf = lijf.replace(/<\/body>[\s\S]*$/, '');
   const blokken = [];
   const voeg = (b) => b && blokken.push(b);
-  // Tekst die niet in een blok staat (bij de BasisBijbel het begin van elk hoofdstuk) telt ook mee.
-  const los = (html) => {
-    if (/class="verseNum"/.test(html)) voeg(tekstBlok(html.replace(/<\/?div[^>]*>/g, ''), regels));
+  // Een tussenkopje kan midden in een alinea staan (BasisBijbel): dan de alinea daar splitsen,
+  // anders loopt het kopje mee in de tekst ('het zuiden.Abram in Egypte').
+  const metKoppen = (html, maak) => {
+    let van = 0;
+    for (const k of html.matchAll(KOP_IN_TEKST)) {
+      maak(html.slice(van, k.index));
+      const t = tekstVan(k[2] ?? k[4] ?? k[5] ?? '').trim();
+      if (t) blokken.push({ k: k[1] === 'h4' ? 'spreker' : 'kop', t });
+      van = k.index + k[0].length;
+    }
+    maak(html.slice(van));
   };
+  // Tekst die niet in een blok staat (bij de BasisBijbel het begin van elk hoofdstuk) telt ook mee.
+  const los = (html) =>
+    metKoppen(html, (stuk) => {
+      if (/class="verseNum"/.test(stuk)) voeg(tekstBlok(stuk.replace(/<\/?div[^>]*>/g, ''), regels));
+    });
   const patroon = /<h3[^>]*>([\s\S]*?)<\/h3>|<h4[^>]*>([\s\S]*?)<\/h4>|<div class="pogroup">([\s\S]*?)<\/div>\s*<\/div>|<div class="(?:ppar|blockindent|x-continued)">([\s\S]*?)<\/div>/g;
   let r;
   let vorige = 0;
@@ -143,7 +160,7 @@ export function leesHoofdstuk(xhtml, { regels = false, bestand = '' } = {}) {
     else if (r[3] != null) {
       const rg = [...(r[3] + '</div>').matchAll(/<div class="poline\d*">([\s\S]*?)<\/div>/g)].map((x) => verzen(x[1]));
       if (rg.length) blokken.push({ k: 'q', r: rg });
-    } else if (r[4] != null) voeg(tekstBlok(r[4], regels));
+    } else if (r[4] != null) metKoppen(r[4], (stuk) => /[\p{L}\d]/u.test(tekstVan(stuk)) && voeg(tekstBlok(stuk.replace(/<\/?div[^>]*>/g, ''), regels)));
   }
   los(lijf.slice(vorige));
   return { boek: m[1], code, hoofdstuk: Number(m[2] ?? 1), blokken };
