@@ -978,3 +978,12 @@ main > .tegels { animation-delay: 0.22s; }
 .naast-tekst .overdenk { grid-column: 1 / -1; }
 @keyframes overdenk-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .overdenk p { animation: none; } }
+.bo-meer { margin-top: 14px; border-top: 1px solid var(--papier-rand); }
+.bo-meer summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 2px; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--accent); -webkit-tap-highlight-color: transparent; }
+.bo-meer summary::-webkit-details-marker { display: none; }
+.bo-meer summary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+.bo-meer[open] summary svg { transform: rotate(180deg); }
+.bo-meer dl { margin: 10px 0 0; }
+.bo-meer dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); margin-top: 14px; }
+.bo-meer dd { margin: 4px 0 0; font-size: 16px; line-height: 1.55; }
+.boek-over .bo-bron { margin-top: 16px; font-size: 13px; color: var(--zacht); }

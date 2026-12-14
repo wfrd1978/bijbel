@@ -14,6 +14,7 @@ import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, bereken
 import { logo } from './logo.js';
 import { INLEIDINGEN, kernvers } from './inleidingen.js';
 import { vraagBij } from './vragen.js';
+import { ACHTERGROND } from './achtergrond.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
@@ -384,7 +385,13 @@ async function overDitBoek(code, aantallen) {
     const tekst = blokken ? versTekst(blokken, kv.vers) : '';
     if (tekst) kern = `<a class="bo-kern" href="#/lees/${kv.code}/${kv.hoofdstuk}" data-vers="${kv.vers}"><q>${veilig(tekst)}</q><small>${veilig(boekNaam(code))} ${kv.hoofdstuk}:${kv.vers} ›</small></a>`;
   }
-  return `<section class="boek-over"><span class="bo-label">Over dit boek</span><p>${veilig(inl[0])}</p>${kern}</section>`;
+  // Achtergrond: schrijver, tijd, lezers en wat bijzonder is, ingeklapt onder het kernvers.
+  const ag = ACHTERGROND[code];
+  const rijen = ag ? [['Schrijver', ag.schrijver], ['Tijd', ag.tijd], ['Voor wie', ag.lezers], ['Bijzonder', ag.bijzonder]].filter(([, t]) => t) : [];
+  const meer = rijen.length
+    ? `<details class="bo-meer"><summary>Achtergrond<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${rijen.map(([k, t]) => `<dt>${k}</dt><dd>${veilig(t)}</dd>`).join('')}</dl><p class="bo-bron">Zelf geschreven. Wat traditie of inschatting is, staat er zo bij.</p></details>`
+    : '';
+  return `<section class="boek-over"><span class="bo-label">Over dit boek</span><p>${veilig(inl[0])}</p>${kern}${meer}</section>`;
 }
 
 // --- De lezer ---
