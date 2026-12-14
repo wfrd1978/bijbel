@@ -1027,3 +1027,8 @@ main > .tegels { animation-delay: 0.22s; }
 .bo-inhoud dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); margin-top: 16px; }
 .bo-inhoud dd { margin: 4px 0 0; font-size: 16px; line-height: 1.55; }
 .boek-over .bo-bron { margin-top: 18px; font-size: 13px; color: var(--zacht); font-style: italic; }
+
+/* Het lijstje bij het vers: klein, goud, half doorzichtig; je ziet het pas als je het zoekt. */
+.kunst-teken { display: inline-flex; vertical-align: 0.05em; margin: -0.4em -0.3em -0.4em 0.05em; padding: 0.4em 0.3em; border: 0; background: none; color: var(--goud); opacity: 0.7; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.kunst-teken svg { width: 0.78em; height: 0.78em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kunst-teken:active { opacity: 1; }

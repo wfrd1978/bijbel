@@ -789,10 +789,25 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   // Schilderij: pas tonen als het plaatje echt binnen is (zonder internet blijft het weg).
   app.querySelectorAll('.kunst-knop').forEach((k) => {
     const img = k.querySelector('img');
-    const toon = () => (k.hidden = false);
+    const w = werken[Number(k.dataset.kunst)];
+    const toon = () => {
+      k.hidden = false;
+      // Heel klein: een gouden lijstje aan het eind van het vers dat het schilderij uitbeeldt.
+      const vers = !naast && w.vers && [...app.querySelectorAll('.tekst .vers[data-v]')].find((s) => inBereik(w.vers, s.dataset.v));
+      if (!vers || vers.querySelector('.kunst-teken')) return;
+      const t = document.createElement('button');
+      t.className = 'kunst-teken';
+      t.setAttribute('aria-label', `Schilderij: ${w.titel}`);
+      t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="m7 16 3.5-4 2.5 3 2-2 2 3"/></svg>';
+      t.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toonSchilderij(w);
+      });
+      vers.append(t);
+    };
     if (img.complete && img.naturalWidth) toon();
     else img.addEventListener('load', toon, { once: true });
-    k.addEventListener('click', () => toonSchilderij(werken[Number(k.dataset.kunst)]));
+    k.addEventListener('click', () => toonSchilderij(w));
   });
   app.querySelector('[data-overdenk]')?.addEventListener('click', async () => {
     if (await schrijfAantekening({ code, hoofdstuk: nr, info, begin: `${vraag}\n\n` })) opnieuw();
