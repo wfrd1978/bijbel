@@ -14,6 +14,7 @@ import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, bereken
 import { logo } from './logo.js';
 import { INLEIDINGEN, kernvers } from './inleidingen.js';
 import { ACHTERGROND } from './achtergrond.js';
+import { schilderijenBij } from './schilderijen.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
@@ -393,6 +394,26 @@ async function overDitBoek(code, aantallen) {
   return `<section class="boek-over"><span class="bo-label">Over dit boek</span><p>${veilig(inl[0])}</p>${kern}${meer}</section>`;
 }
 
+// Een schilderij groot in beeld, op een donkere achtergrond. Tik of veeg om te sluiten.
+function toonSchilderij(w) {
+  const v = document.createElement('div');
+  v.className = 'kunst-venster';
+  v.setAttribute('role', 'dialog');
+  v.setAttribute('aria-label', w.titel);
+  v.innerHTML = `<button class="kunst-sluit" aria-label="Sluiten">×</button>
+    <figure><img src="${w.beeld}" alt="${veilig(w.titel)}" referrerpolicy="no-referrer">
+    <figcaption><strong>${veilig(w.titel)}</strong><span>${veilig([w.maker, w.jaar].filter(Boolean).join(', '))}</span><a href="${w.pagina}" target="_blank" rel="noopener">Publiek domein · Wikimedia Commons</a></figcaption></figure>`;
+  const sluit = () => {
+    v.classList.add('weg');
+    document.removeEventListener('keydown', toets);
+    setTimeout(() => v.remove(), 250);
+  };
+  const toets = (e) => e.key === 'Escape' && sluit();
+  v.addEventListener('click', (e) => { if (!e.target.closest('a')) sluit(); });
+  document.addEventListener('keydown', toets);
+  document.body.append(v);
+}
+
 // --- De lezer ---
 const LETTER = { min: 17, max: 32, standaard: 22 };
 function letterGrootte() {
@@ -698,7 +719,14 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const overdenk = vraag
     ? `<details class="overdenk"><summary><span>Om over na te denken</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>${veilig(vraag)}</p><button class="overdenk-schrijf" data-overdenk>Schrijf je antwoord</button></details>`
     : '';
-  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}${overdenk}</article>`).replace(/^(\s*<article class="tekst">)/, `$1${titel}`);
+  // Een schilderij bij dit verhaal, als er een is: klein voorbeeld, groot na een tik.
+  const werken = blokken ? schilderijenBij(code, nr) : [];
+  const kunst = werken.length
+    ? `<div class="kunst">${werken
+        .map((w, i) => `<button class="kunst-knop" data-kunst="${i}" hidden><img src="${w.beeld}" alt="" referrerpolicy="no-referrer"><span><small>Schilderij</small><strong>${veilig(w.titel)}</strong><em>${veilig([w.maker, w.jaar].filter(Boolean).join(', '))}</em></span></button>`)
+        .join('')}</div>`
+    : '';
+  const tekstMetSier = tekstHtml.replace(/<\/article>\s*$/, `${sier}${overdenk}${kunst}</article>`).replace(/^(\s*<article class="tekst">)/, `$1${titel}`);
   const tekstMetPlan = planHtml ? tekstMetSier.replace(/<\/article>\s*$/, `${planHtml}</article>`) : tekstMetSier;
   document.documentElement.style.setProperty('--letter', `${letterGrootte()}px`);
   app.innerHTML = `
@@ -759,6 +787,14 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     location.hash = '#/leesplan';
   });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
+  // Schilderij: pas tonen als het plaatje echt binnen is (zonder internet blijft het weg).
+  app.querySelectorAll('.kunst-knop').forEach((k) => {
+    const img = k.querySelector('img');
+    const toon = () => (k.hidden = false);
+    if (img.complete && img.naturalWidth) toon();
+    else img.addEventListener('load', toon, { once: true });
+    k.addEventListener('click', () => toonSchilderij(werken[Number(k.dataset.kunst)]));
+  });
   app.querySelector('[data-overdenk]')?.addEventListener('click', async () => {
     if (await schrijfAantekening({ code, hoofdstuk: nr, info, begin: `${vraag}\n\n` })) opnieuw();
   });

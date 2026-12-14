@@ -987,3 +987,25 @@ main > .tegels { animation-delay: 0.22s; }
 .bo-meer dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--goud); margin-top: 14px; }
 .bo-meer dd { margin: 4px 0 0; font-size: 16px; line-height: 1.55; }
 .boek-over .bo-bron { margin-top: 16px; font-size: 13px; color: var(--zacht); }
+
+/* Schilderij bij het verhaal: klein voorbeeld onder het hoofdstuk, groot in een donker venster. */
+.kunst { clear: both; display: grid; gap: 10px; max-width: 34em; margin: 0 auto 1.6em; font-family: var(--letterfam); }
+.kunst-knop { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border: 1px solid var(--papier-rand); border-radius: 16px; background: var(--papier); color: var(--tekst); text-align: left; cursor: pointer; font: inherit; animation: overdenk-in .4s ease both; }
+.kunst-knop[hidden] { display: none; }
+.kunst-knop img { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--papier-rand); }
+.kunst-knop span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kunst-knop small { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--goud); }
+.kunst-knop strong { font-size: 15px; line-height: 1.3; }
+.kunst-knop em { font-style: normal; font-size: 13px; color: var(--zacht); }
+.naast-tekst .kunst { grid-column: 1 / -1; }
+.kunst-venster { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); background: #0d0d0c; animation: kunst-in .3s ease both; }
+.kunst-venster.weg { opacity: 0; transition: opacity .25s; }
+.kunst-venster figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 100%; max-height: 100%; }
+.kunst-venster img { max-width: 100%; max-height: calc(100dvh - 170px); object-fit: contain; border-radius: 4px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.kunst-venster figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: #eee; font-family: var(--letterfam); }
+.kunst-venster figcaption strong { font-size: 17px; }
+.kunst-venster figcaption span { font-size: 14px; color: #bbb; }
+.kunst-venster figcaption a { margin-top: 6px; font-size: 12px; color: #c9a54a; text-decoration: none; }
+.kunst-sluit { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+@keyframes kunst-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kunst-venster, .kunst-knop { animation: none; } }
