@@ -795,7 +795,7 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
     if (ander) return gaNaarGedeelte(e[ander], info.telling);
     viering(e);
-    location.hash = '#/leesplan';
+    location.hash = '#/';
   });
   const opnieuw = () => toonLezer(code, nr, { houdScroll: true });
   // Schilderij: pas tonen als het plaatje echt binnen is (zonder internet blijft het weg).
