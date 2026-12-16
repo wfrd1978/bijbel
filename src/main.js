@@ -1453,7 +1453,16 @@ async function planInLezer(code, nr, telling) {
   return null;
 }
 function planEindHtml({ e, p, v }, telling) {
-  if (!p.laatste) return '';
+  // Bestaat het gedeelte uit meer hoofdstukken (bijvoorbeeld Genesis 13, 14), dan onder elk hoofdstuk
+  // behalve het laatste een knop naar het volgende; de knop Gelezen staat onder het laatste.
+  if (!p.laatste) {
+    const s = stukken(e[p.soort], telling);
+    const i = s.findIndex((x) => x.code === p.stuk.code && x.hoofdstuk === p.stuk.hoofdstuk);
+    const n = s[i + 1];
+    if (!n) return '';
+    return `<section class="plan-eind"><small>Leesplan · Dag ${e.d} · ${LABEL[p.soort]}</small>
+      <a class="knop" href="#/lees/${n.code}/${n.hoofdstuk}" data-vers="${n.verzen ? n.verzen.split('-')[0] : ''}">Verder met ${veilig(boekNaam(n.code))} ${n.hoofdstuk} ›</a></section>`;
+  }
   const ander = delenVan(e).find((k) => k !== p.soort && !deelGelezen(v, e.d, k));
   if (deelGelezen(v, e.d, p.soort)) {
     return `<section class="plan-eind"><small>Leesplan · Dag ${e.d}</small><p>✓ ${LABEL[p.soort]} gelezen</p>
