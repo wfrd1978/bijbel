@@ -95,6 +95,10 @@ describe('BasisBijbel-opmaak', () => {
       { k: 'p', v: [[3, 'Vijf.']] },
     ]);
   });
+  it('laat (lees verder) aan het eind van een hoofdstuk weg', () => {
+    const LV = '<body><div><h2>Genesis 3</h2><div class="x-continued"><span class="verseNum"> 1 </span>Laatste zin. <a href="x.html">(lees verder)</a>\n</div></div></body>';
+    expect(leesHoofdstuk(LV, { regels: true }).blokken).toEqual([{ k: 'p', v: [[1, 'Laatste zin.']] }]);
+  });
   it('herkent de BasisBijbel aan de titel', () => {
     expect(vertalingNaam('BasisBijbel')).toEqual({ kort: 'BB', telling: 'bb' });
   });

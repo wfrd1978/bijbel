@@ -23,7 +23,18 @@ function tekstVan(html) {
     .replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) =>
       e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITEITEN[e] ?? m
     )
+    .replace(LEES_VERDER, '')
     .replace(/\s+/g, ' ');
+}
+
+// De BasisBijbel zet aan het eind van sommige hoofdstukken '(lees verder)', in de epub een link naar
+// het volgende hoofdstuk. In de app werkt die niet, dus weg ermee (ook uit tekst die al bewaard is).
+const LEES_VERDER = /\s*\(\s*lees verder\s*\)/gi;
+const schoon = (t) => (typeof t === 'string' ? t.replace(LEES_VERDER, '') : t);
+function schoonBlokken(blokken) {
+  if (!Array.isArray(blokken)) return blokken;
+  const rij = (r) => r.map(([v, t]) => [v, schoon(t)]);
+  return blokken.map((b) => (b.k === 'p' ? { ...b, v: rij(b.v) } : b.k === 'q' ? { ...b, r: b.r.map(rij) } : b));
 }
 
 // Een stuk HTML met versnummers -> [[vers of null, tekst], ...] (vers: 3, of '1-2' als verzen samen genummerd zijn)
@@ -310,7 +321,7 @@ export async function bijbelInfo(id) {
 export async function hoofdstuk(code, nr, id) {
   const v = await actief(id);
   if (!v) return null;
-  return (await db.instellingen.get(BOEK(code, v.id)))?.waarde?.[nr] ?? null;
+  return schoonBlokken((await db.instellingen.get(BOEK(code, v.id)))?.waarde?.[nr] ?? null);
 }
 
 // Eén vertaling verwijderen. Was het de eerste, dan schuift de volgende niet op (die houdt zijn eigen id).
