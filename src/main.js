@@ -709,6 +709,11 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   onthoudMoment(code, nr, info.kort);
   const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
+  // Begint het leesplangedeelte van vandaag halverwege dit hoofdstuk (Matteüs 10: 24-42), dan opent de
+  // lezer bij dat vers, langs welke weg je hier ook komt; tenzij je al verder in het hoofdstuk was.
+  const versNr = (x) => parseInt(String(x ?? '').split('-')[0], 10) || 0;
+  const planVers = plan && !houdScroll && !spring && plan.p.stuk.verzen && !deelGelezen(plan.v, plan.e.d, plan.p.soort) ? plan.p.stuk.verzen.split('-')[0] : null;
+  const planBegin = Boolean(planVers) && versNr(terugNaar) < versNr(planVers);
   // Het leesplanvak staat onder de tekst, in dezelfde kolom.
   // Hoofdstuk 1: de naam van het boek als titel, met daarboven in goud het testament en het deel.
   let titel = '';
@@ -785,9 +790,11 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
       </div>
     </div>`;
   window.scrollTo(0, houdScroll ? y : 0);
-  if (terugNaar) naarVers(terugNaar);
-  // Terug op de plek waar je de vorige keer stopte: een klein gouden leeslint in de kantlijn.
-  if (!spring && zelfde && oud.vers && !houdScroll) leeslint(oud.vers);
+  if (planBegin) naarVers(planVers);
+  else if (terugNaar) naarVers(terugNaar);
+  // Terug op de plek waar je de vorige keer stopte (of waar het leesplan begint): een klein gouden leeslint in de kantlijn.
+  if (planBegin) leeslint(planVers);
+  else if (!spring && zelfde && oud.vers && !houdScroll) leeslint(oud.vers);
   app.querySelector('[data-plan-af]')?.addEventListener('click', async (ev) => {
     const { e, p } = plan;
     const v = await markeer(e.d, [p.soort]);
