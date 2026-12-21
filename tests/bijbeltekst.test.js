@@ -99,6 +99,10 @@ describe('BasisBijbel-opmaak', () => {
     const LV = '<body><div><h2>Genesis 3</h2><div class="x-continued"><span class="verseNum"> 1 </span>Laatste zin. <a href="x.html">(lees verder)</a>\n</div></div></body>';
     expect(leesHoofdstuk(LV, { regels: true }).blokken).toEqual([{ k: 'p', v: [[1, 'Laatste zin.']] }]);
   });
+  it('ziet verzen die elk op een eigen regel staan als gewone tekst, niet als gedicht', () => {
+    const PROZA = '<body><div><h2>Matteüs 12</h2><div class="x-continued"><span class="verseNum"> 42 </span>Eerste zin.\n<span class="verseNum"> 43 </span>Tweede zin.\n<span class="verseNum"> 44 </span>Derde zin.\n</div></div></body>';
+    expect(leesHoofdstuk(PROZA, { regels: true }).blokken).toEqual([{ k: 'p', v: [[42, 'Eerste zin.'], [43, 'Tweede zin.'], [44, 'Derde zin.']] }]);
+  });
   it('herkent de BasisBijbel aan de titel', () => {
     expect(vertalingNaam('BasisBijbel')).toEqual({ kort: 'BB', telling: 'bb' });
   });

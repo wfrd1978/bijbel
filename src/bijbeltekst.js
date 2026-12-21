@@ -31,11 +31,21 @@ function tekstVan(html) {
 // het volgende hoofdstuk. In de app werkt die niet, dus weg ermee (ook uit tekst die al bewaard is).
 const LEES_VERDER = /\s*\(\s*lees verder\s*\)/gi;
 const schoon = (t) => (typeof t === 'string' ? t.replace(LEES_VERDER, '') : t);
-function schoonBlokken(blokken) {
+function schoonBlokken(blokken, bb = false) {
   if (!Array.isArray(blokken)) return blokken;
   const rij = (r) => r.map(([v, t]) => [v, schoon(t)]);
-  return blokken.map((b) => (b.k === 'p' ? { ...b, v: rij(b.v) } : b.k === 'q' ? { ...b, r: b.r.map(rij) } : b));
+  return blokken.map((b) => {
+    if (b.k === 'p') return { ...b, v: rij(b.v) };
+    // BasisBijbel: 'dichtregels' die elk met een versnummer beginnen zijn gewoon proza (zie tekstBlok).
+    if (b.k === 'q' && bb && elkeRegelEenVers(b.r)) return { k: 'p', v: rij(b.r.flat()) };
+    if (b.k === 'q') return { ...b, r: b.r.map(rij) };
+    return b;
+  });
 }
+
+// Begint elke regel met een versnummer, dan is het geen gedicht maar proza met elk vers op een eigen
+// regel (zo staat het soms in de BasisBijbel). Een gedicht heeft ook regels zonder versnummer.
+export const elkeRegelEenVers = (r) => r.length > 1 && r.every((rij) => rij[0]?.[0] != null);
 
 // Een stuk HTML met versnummers -> [[vers of null, tekst], ...] (vers: 3, of '1-2' als verzen samen genummerd zijn)
 function verzen(html) {
@@ -73,7 +83,7 @@ function tekstBlok(html, regels) {
       .map(verzen)
       .map((rij) => rij.filter(([v, t]) => v != null || /[\p{L}\d]/u.test(t)))
       .filter((rij) => rij.length);
-    if (r.length > 1) return { k: 'q', r };
+    if (r.length > 1 && !elkeRegelEenVers(r)) return { k: 'q', r };
   }
   const v = verzen(html);
   return v.length ? { k: 'p', v } : null;
@@ -321,7 +331,7 @@ export async function bijbelInfo(id) {
 export async function hoofdstuk(code, nr, id) {
   const v = await actief(id);
   if (!v) return null;
-  return schoonBlokken((await db.instellingen.get(BOEK(code, v.id)))?.waarde?.[nr] ?? null);
+  return schoonBlokken((await db.instellingen.get(BOEK(code, v.id)))?.waarde?.[nr] ?? null, v.kort === 'BB');
 }
 
 // Eén vertaling verwijderen. Was het de eerste, dan schuift de volgende niet op (die houdt zijn eigen id).
