@@ -2,7 +2,7 @@
 // Voortgang per dag: { '12': { ot: '2026-12-13', nt: '2026-12-13' } }, alleen op dit apparaat.
 // Het plan loopt op dagen, niet op de kalender: je leest dag 1, dan dag 2, enzovoort.
 import { db } from './db.js';
-import { delen, naarTelling } from './bijbel.js';
+import { delen, naarTelling, inBereik } from './bijbel.js';
 
 const SLEUTEL = 'leesplan';
 export const DAGEN = 730;
@@ -96,4 +96,41 @@ export function inPlan(e, code, nr, telling) {
     if (i >= 0) return { soort, stuk: s[i], laatste: i === s.length - 1 };
   }
   return null;
+}
+
+// Alleen de verzen van het leesplan uit een hoofdstuk ('1-30'): de rest valt weg. Regels zonder
+// versnummer horen bij het vers ervoor (of, aan het begin, bij het eerste vers). Een kopje blijft
+// staan als de tekst erna ook blijft.
+export function knipBlokken(blokken, verzen) {
+  if (!Array.isArray(blokken) || !verzen) return blokken;
+  const eerste = blokken.flatMap((b) => (b.k === 'p' ? b.v : b.k === 'q' ? b.r.flat() : [])).find(([v]) => v != null)?.[0];
+  let nu = eerste ?? null;
+  const houd = (rij) =>
+    rij.filter(([v]) => {
+      if (v != null) nu = v;
+      return nu != null && inBereik(nu, verzen);
+    });
+  const uit = [];
+  let koppen = [];
+  for (const b of blokken) {
+    if (b.k === 'kop' || b.k === 'spreker') {
+      koppen.push(b);
+      continue;
+    }
+    let nieuw = null;
+    let heel = false;
+    if (b.k === 'p') {
+      const v = houd(b.v);
+      if (v.length) nieuw = { ...b, v };
+      heel = v[0] === b.v[0];
+    } else if (b.k === 'q') {
+      const r = b.r.map(houd).filter((x) => x.length);
+      if (r.length) nieuw = { ...b, r };
+      heel = r[0]?.[0] === b.r[0]?.[0];
+    }
+    // Het kopje alleen als het blok eronder vanaf het begin meedoet (anders hoort het bij eerdere verzen).
+    if (nieuw) uit.push(...(heel ? koppen : []), nieuw);
+    koppen = [];
+  }
+  return uit;
 }

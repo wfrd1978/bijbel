@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { zetDagIn, huidigeDag, dagKlaar, inPlan, stukken, telKlaar } from '../src/leesplan.js';
+import { zetDagIn, huidigeDag, dagKlaar, inPlan, stukken, telKlaar, knipBlokken } from '../src/leesplan.js';
 
 const rooster = JSON.parse(readFileSync(new URL('../public/leesplan.json', import.meta.url)));
 
@@ -32,5 +32,28 @@ describe('leesplan', () => {
     expect(inPlan(e, 'GEN', 5, 'bb')).toMatchObject({ soort: 'ot', laatste: true });
     expect(inPlan(e, 'MAT', 5, 'bb')).toMatchObject({ soort: 'nt', laatste: true, stuk: { verzen: '1-20' } });
     expect(inPlan(e, 'GEN', 6, 'bb')).toBeNull();
+  });
+});
+
+describe('knipBlokken', () => {
+  const B = [
+    { k: 'kop', t: 'Eerste kop' },
+    { k: 'p', v: [[1, 'Een.'], [2, 'Twee.']] },
+    { k: 'kop', t: 'Tweede kop' },
+    { k: 'p', v: [[3, 'Drie.'], [4, 'Vier.']] },
+    { k: 'q', r: [[[5, 'Regel.']], [[null, 'Vervolg.']], [[6, 'Zes.']]] },
+  ];
+  it('houdt alleen de verzen van het gedeelte, met het kopje ervoor', () => {
+    expect(knipBlokken(B, '3-5')).toEqual([
+      { k: 'kop', t: 'Tweede kop' },
+      { k: 'p', v: [[3, 'Drie.'], [4, 'Vier.']] },
+      { k: 'q', r: [[[5, 'Regel.']], [[null, 'Vervolg.']]] },
+    ]);
+  });
+  it('knipt midden in een alinea', () => {
+    expect(knipBlokken(B, '2-3')).toEqual([{ k: 'p', v: [[2, 'Twee.']] }, { k: 'kop', t: 'Tweede kop' }, { k: 'p', v: [[3, 'Drie.']] }]);
+  });
+  it('laat alles staan zonder verzen', () => {
+    expect(knipBlokken(B, '')).toBe(B);
   });
 });

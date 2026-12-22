@@ -1045,3 +1045,7 @@ main > .tegels { animation-delay: 0.22s; }
 
 /* Alinea direct na alinea: minder witruimte, zodat de tekst rustig doorloopt (vooral de BasisBijbel heeft veel korte alinea's). Voor kopjes en dichtregels blijft de ruimte zoals hij was. */
 .tekst p:not([class]):has(+ p:not([class])) { margin-bottom: 0.3em; }
+
+/* Leesplan: alleen de verzen van vandaag, met een knop voor het hele hoofdstuk */
+.plan-knip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 1em; padding: 8px 0; border-bottom: 1px solid var(--rand, rgb(0 0 0 / 0.08)); font-family: -apple-system, system-ui, sans-serif; font-size: 14px; color: var(--zacht); }
+.plan-knip button { flex: none; border: 0; background: none; padding: 6px 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }

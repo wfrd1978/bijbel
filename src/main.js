@@ -8,7 +8,7 @@ import { opmaakHtml, startOpmaak, kaal as zonderOpmaak } from './opmaak.js';
 import { openNotitie } from './notitie.js';
 import { aantekeningen, bewaarAantekening, verwijderAantekening, versLabel, sorteerAantekeningen, nieuwsteEerst, laatst } from './aantekeningen.js';
 import { BIJBELBOEKEN, DELEN, EERSTE_NT, boekNaam, buurHoofdstuk, inBereik } from './bijbel.js';
-import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, LABEL, DAGEN } from './leesplan.js';
+import { haalRooster, vandaagIso, voortgang as planVoortgang, markeer, zetDag, huidigeDag, telKlaar, gelezen as deelGelezen, dagKlaar, delenVan, inPlan, stukken, knipBlokken, LABEL, DAGEN } from './leesplan.js';
 import { maakBackup, leesBackup, zetBackupTerug } from './backup.js';
 import { registreer, telWoorden, bewaarMoment, statistiek, leesmomenten, berekenStatistiek, perUur, dagdeel as dagdeelVan } from './statistiek.js';
 import { logo } from './logo.js';
@@ -677,6 +677,8 @@ function naastHtml(rij, alleBlokken) {
     </article>`;
 }
 
+// Hoofdstukken waarvan je (tijdelijk) het hele hoofdstuk wilt zien in plaats van alleen het leesplandeel.
+const heelHoofdstuk = new Set();
 async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const info = await bijbelInfo();
   if (!info) return toonWelkom();
@@ -694,26 +696,35 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
   const terugNaar = houdScroll ? null : spring || (zelfde ? oud.vers : null);
   bewaar('gelezenOp', { ...(lees('gelezenOp', {}) || {}), [code]: new Date().toISOString() });
   bewaar('leesplek', { code, hoofdstuk: nr, ...(zelfde && oud.vers ? { vers: oud.vers } : {}) });
+  // Hoort dit hoofdstuk bij het leesplan van nu en staat er maar een deel van in (Matteüs 13: 1-30),
+  // dan alleen die verzen, met een knop om toch het hele hoofdstuk te zien.
+  const plan = await planInLezer(code, nr, info.telling);
+  const knipVerzen = plan?.p.stuk.verzen || '';
+  const sleutel = `${code}/${nr}`;
+  const knip = Boolean(knipVerzen && blokken) && !heelHoofdstuk.has(sleutel);
+  const deel = (b) => (knip ? knipBlokken(b, knipVerzen) : b);
+  const knipRegel = knipVerzen && blokken
+    ? `<div class="plan-knip"><span>Leesplan · ${knip ? `alleen vers ${veilig(knipVerzen)}` : 'het hele hoofdstuk'}</span><button data-knip>${knip ? 'Hele hoofdstuk' : `Alleen vers ${veilig(knipVerzen)}`}</button></div>`
+    : '';
   // Naast elkaar: het hoofdstuk uit elke gekozen vertaling, per vers in rijen.
   const naast = await naastElkaar();
   const tekstHtml = naast
     ? naastHtml(
         naast,
-        await Promise.all(naast.map((v, i) => (i === 0 ? blokken : hoofdstuk(code, nr, v.id).catch(() => null))))
-      )
-    : `<article class="tekst">${blokken ? hoofdstukHtml(blokken, nr) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}</article>`;
+        await Promise.all(naast.map(async (v, i) => deel(i === 0 ? blokken : await hoofdstuk(code, nr, v.id).catch(() => null))))
+      ).replace(/^(\s*<article[^>]*>)/, `$1${knipRegel}`)
+    : `<article class="tekst">${knipRegel}${blokken ? hoofdstukHtml(deel(blokken), nr) : '<p class="zacht">Dit hoofdstuk staat niet in deze vertaling.</p>'}</article>`;
   const notities = sorteerAantekeningen((await aantekeningen()).filter((a) => a.code === code && a.hoofdstuk === nr));
   const vorige = buurHoofdstuk(code, nr, -1, aantallen);
   const volgende = buurHoofdstuk(code, nr, 1, aantallen);
   const naar = (x) => (x ? `#/lees/${x.code}/${x.hoofdstuk}` : '');
   onthoudMoment(code, nr, info.kort);
-  const plan = await planInLezer(code, nr, info.telling);
   const planHtml = plan ? planEindHtml(plan, info.telling) : '';
   // Begint het leesplangedeelte van vandaag halverwege dit hoofdstuk (Matteüs 10: 24-42), dan opent de
   // lezer bij dat vers, langs welke weg je hier ook komt; tenzij je al verder in het hoofdstuk was.
   const versNr = (x) => parseInt(String(x ?? '').split('-')[0], 10) || 0;
   const planVers = plan && !houdScroll && !spring && plan.p.stuk.verzen && !deelGelezen(plan.v, plan.e.d, plan.p.soort) ? plan.p.stuk.verzen.split('-')[0] : null;
-  const planBegin = Boolean(planVers) && versNr(terugNaar) < versNr(planVers);
+  const planBegin = !knip && Boolean(planVers) && versNr(terugNaar) < versNr(planVers);
   // Het leesplanvak staat onder de tekst, in dezelfde kolom.
   // Hoofdstuk 1: de naam van het boek als titel, met daarboven in goud het testament en het deel.
   let titel = '';
@@ -827,6 +838,11 @@ async function toonLezer(code, nr, { houdScroll = false } = {}) {
     if (img.complete && img.naturalWidth) toon();
     else img.addEventListener('load', toon, { once: true });
     k.addEventListener('click', () => toonSchilderij(w));
+  });
+  app.querySelector('[data-knip]')?.addEventListener('click', () => {
+    if (heelHoofdstuk.has(sleutel)) heelHoofdstuk.delete(sleutel);
+    else heelHoofdstuk.add(sleutel);
+    toonLezer(code, nr);
   });
   app.querySelector('[data-overdenk]')?.addEventListener('click', async () => {
     if (await schrijfAantekening({ code, hoofdstuk: nr, info, begin: `${vraag}\n\n` })) opnieuw();
