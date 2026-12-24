@@ -1049,3 +1049,12 @@ main > .tegels { animation-delay: 0.22s; }
 /* Leesplan: alleen de verzen van vandaag, met een knop voor het hele hoofdstuk */
 .plan-knip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 1em; padding: 8px 0; border-bottom: 1px solid var(--rand, rgb(0 0 0 / 0.08)); font-family: -apple-system, system-ui, sans-serif; font-size: 14px; color: var(--zacht); }
 .plan-knip button { flex: none; border: 0; background: none; padding: 6px 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Startkaart, dag al gelezen: ingeklapt nog een dag lezen of luisteren */
+.bk-extra { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgb(255 255 255 / 0.15); }
+.bk-extra summary { display: flex; align-items: center; gap: 6px; min-height: 36px; list-style: none; cursor: pointer; font-size: 14px; color: var(--bk-licht); opacity: 0.9; }
+.bk-extra summary::-webkit-details-marker { display: none; }
+.bk-extra summary b { color: var(--bk-goud); }
+.bk-extra summary svg { width: 18px; height: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.bk-extra[open] summary svg { transform: rotate(180deg); }
+.bk-extra[open] summary { margin-bottom: 10px; }

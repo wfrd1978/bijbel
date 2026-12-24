@@ -1709,10 +1709,10 @@ async function planKaart(info) {
   const omtrek = 2 * Math.PI * 24;
   const deel = Math.max(0.015, klaar / DAGEN);
   const status = nu.klaar ? `Dag ${e.d} gelezen` : `Dag ${e.d} van ${DAGEN}`;
-  const gedeelte = (k) => {
-    const af = deelGelezen(v, e.d, k);
+  const gedeelte = (k, x = e) => {
+    const af = deelGelezen(v, x.d, k);
     return gedeelteA(
-      e[k],
+      x[k],
       t,
       `<span class="bk-rij"><span class="bk-soort">${LABEL[k]}</span><span class="bk-lees" aria-hidden="true">${af ? '✓' : '›'}</span></span>
        <strong>${veilig(e[k]).replace(/(\d+:\s*\d+(?:-\d+)?)/g, '<span class="heel">$1</span>')}</strong>`,
@@ -1739,7 +1739,7 @@ async function planKaart(info) {
       </div>
       ${
         nu.klaar
-          ? ''
+          ? volgendeDagHtml(nu.volgende ? rooster[nu.volgende - 1] : null, gedeelte)
           : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>
       ${spelerHtml(e)}
       <div class="bk-voet">
@@ -1749,13 +1749,30 @@ async function planKaart(info) {
       }
     </section>`;
 }
+// Dag van vandaag al af? Dan kun je ingeklapt nog een dag vooruit lezen of luisteren (bijvoorbeeld
+// om een gemiste dag in te halen): de gedeelten, de podcast en Gelezen van de volgende dag.
+function volgendeDagHtml(n, gedeelte) {
+  if (!n) return '';
+  return `<details class="bk-extra" data-extra="${n.d}">
+      <summary>Nog een dag lezen of luisteren? <b>Dag ${n.d}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="bk-delen">${delenVan(n).map((k) => gedeelte(k, n)).join('')}</div>
+      ${spelerHtml(n)}
+      <div class="bk-voet"><button class="bk-vink" data-vink="${n.d}">✓ Dag ${n.d} gelezen</button></div>
+    </details>`;
+}
 async function koppelPlanKaart() {
   const kaart = app.querySelector('.bijbel-kaart');
   if (!kaart) return;
   const rooster = await haalRooster();
   koppelSpeler(kaart, rooster?.[Number(kaart.dataset.dag) - 1]);
-  kaart.querySelector('.bk-vink')?.addEventListener('click', async () => {
-    const e = rooster?.[Number(kaart.dataset.dag) - 1];
+  const extra = kaart.querySelector('[data-extra]');
+  if (extra) {
+    koppelSpeler(extra, rooster?.[Number(extra.dataset.extra) - 1]);
+    // Speelt die aflevering al, dan staat het vak open.
+    if (lees('podcastPlek')?.dag === Number(extra.dataset.extra) && document.querySelector(`[data-speler="${extra.dataset.extra}"] .bk-speel[aria-label="Pauzeer"]`)) extra.open = true;
+  }
+  kaart.querySelector('.bk-vink')?.addEventListener('click', async (ev) => {
+    const e = rooster?.[Number(ev.currentTarget.dataset.vink || kaart.dataset.dag) - 1];
     if (!e) return;
     await markeer(e.d, delenVan(e));
     // Minstens 80% van de podcast gehoord: telt als geluisterd.
