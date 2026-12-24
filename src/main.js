@@ -1733,7 +1733,7 @@ async function planKaart(info) {
         </div>
         ${
           nu.klaar
-            ? `${nu.volgende ? gedeelteA(rooster[nu.volgende - 1].ot || rooster[nu.volgende - 1].nt, t, '<span class="bk-lang">Lees verder</span><span class="bk-kort">Verder</span> <b aria-hidden="true">›</b>', 'bk-plan bk-verder') : ''}<a class="bk-plan bk-bijbel" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">${BOEK_ICOON}</a>`
+            ? `${nu.volgende ? `<button class="bk-plan bk-verder" aria-expanded="false" aria-label="Verder met dag ${nu.volgende}"><span class="bk-lang">Lees verder</span><span class="bk-kort">Verder</span> <b aria-hidden="true">›</b></button>` : ''}<a class="bk-plan bk-bijbel" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">${BOEK_ICOON}</a>`
             : `<a class="bk-plan" href="#/leesplan" aria-label="Leesplan, ${klaar} van ${DAGEN} dagen gelezen">Leesplan <span aria-hidden="true">›</span></a>`
         }
       </div>
@@ -1749,16 +1749,16 @@ async function planKaart(info) {
       }
     </section>`;
 }
-// Dag van vandaag al af? Dan kun je ingeklapt nog een dag vooruit lezen of luisteren (bijvoorbeeld
+// Dag van vandaag al af? Dan klapt 'Verder' de volgende dag open, om te lezen of te luisteren (bijvoorbeeld
 // om een gemiste dag in te halen): de gedeelten, de podcast en Gelezen van de volgende dag.
 function volgendeDagHtml(n, gedeelte) {
   if (!n) return '';
-  return `<details class="bk-extra" data-extra="${n.d}">
-      <summary>Nog een dag lezen of luisteren? <b>Dag ${n.d}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  return `<div class="bk-extra" data-extra="${n.d}" hidden>
+      <span class="bk-extra-kop">Dag ${n.d}</span>
       <div class="bk-delen">${delenVan(n).map((k) => gedeelte(k, n)).join('')}</div>
       ${spelerHtml(n)}
       <div class="bk-voet"><button class="bk-vink" data-vink="${n.d}">✓ Dag ${n.d} gelezen</button></div>
-    </details>`;
+    </div>`;
 }
 async function koppelPlanKaart() {
   const kaart = app.querySelector('.bijbel-kaart');
@@ -1768,8 +1768,14 @@ async function koppelPlanKaart() {
   const extra = kaart.querySelector('[data-extra]');
   if (extra) {
     koppelSpeler(extra, rooster?.[Number(extra.dataset.extra) - 1]);
-    // Speelt die aflevering al, dan staat het vak open.
-    if (lees('podcastPlek')?.dag === Number(extra.dataset.extra) && document.querySelector(`[data-speler="${extra.dataset.extra}"] .bk-speel[aria-label="Pauzeer"]`)) extra.open = true;
+    // 'Verder' klapt de volgende dag open (en weer dicht). Speelt die aflevering al, dan staat hij open.
+    const knop = kaart.querySelector('.bk-verder');
+    const zet = (open) => {
+      extra.hidden = !open;
+      knop?.setAttribute('aria-expanded', String(open));
+    };
+    knop?.addEventListener('click', () => zet(extra.hidden));
+    if (document.querySelector(`[data-speler="${extra.dataset.extra}"] .bk-speel[aria-label="Pauzeer"]`)) zet(true);
   }
   kaart.querySelector('.bk-vink')?.addEventListener('click', async (ev) => {
     const e = rooster?.[Number(ev.currentTarget.dataset.vink || kaart.dataset.dag) - 1];
