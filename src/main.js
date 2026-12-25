@@ -1740,7 +1740,7 @@ async function planKaart(info) {
       ${
         nu.klaar
           ? volgendeDagHtml(nu.volgende ? rooster[nu.volgende - 1] : null, gedeelte)
-          : `<div class="bk-delen">${delenVan(e).map(gedeelte).join('')}</div>
+          : `<div class="bk-delen">${delenVan(e).map((k) => gedeelte(k)).join('')}</div>
       ${spelerHtml(e)}
       <div class="bk-voet">
         <button class="bk-vink">✓ Gelezen</button>
