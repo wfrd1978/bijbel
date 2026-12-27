@@ -1,5 +1,5 @@
 // Achtergronden voor de deelkaart, meestal door de app zelf geschilderd (geen rechten,
-// geen internet nodig), plus negen eigen foto's van de eigenaar (groep 'fotos'). Voor een 'foto'-gevoel: ruis voor wolken, mist en water, lagen die in
+// geen internet nodig), plus acht eigen foto's van de eigenaar (groep 'fotos'). Voor een 'foto'-gevoel: ruis voor wolken, mist en water, lagen die in
 // de verte vervagen (luchtperspectief), licht dat gloeit, en korrel als op film.
 // Alles gebeurt op het apparaat, met steeds dezelfde 'toevallige' getallen.
 
@@ -9,8 +9,6 @@ import rivier from './fotos/rivier.jpg';
 import rivierKlein from './fotos/rivier-klein.jpg';
 import tegenlicht from './fotos/tegenlicht.jpg';
 import tegenlichtKlein from './fotos/tegenlicht-klein.jpg';
-import wolken from './fotos/wolken.jpg';
-import wolkenKlein from './fotos/wolken-klein.jpg';
 import sneeuwbos from './fotos/sneeuwbos.jpg';
 import sneeuwbosKlein from './fotos/sneeuwbos-klein.jpg';
 import helderWater from './fotos/heldere-rivier.jpg';
@@ -24,7 +22,7 @@ import strandKlein from './fotos/strand-klein.jpg';
 import bergbeek from './fotos/bergbeek.jpg';
 import bergbeekKlein from './fotos/bergbeek-klein.jpg';
 
-const FOTOS = { rivier, tegenlicht, wolken, sneeuwbos, 'heldere-rivier': helderWater, bergweide, dennenlaan, strand, bergbeek };
+const FOTOS = { rivier, tegenlicht, sneeuwbos, 'heldere-rivier': helderWater, bergweide, dennenlaan, strand, bergbeek };
 
 export const ACHTERGRONDEN = [
   { id: 'sterren', groep: 'natuur', naam: 'Sterrenhemel', staal: 'radial-gradient(circle at 60% 40%, #4a4770, #10142a 70%)' },
@@ -39,7 +37,6 @@ export const ACHTERGRONDEN = [
   { id: 'sneeuw', groep: 'natuur', naam: 'Winterland', staal: 'linear-gradient(180deg, #b9cde3, #eef3f8 50%, #dfe8f1 70%, #b8c8da)' },
   { id: 'rivier', groep: 'fotos', naam: 'Rivier', staal: `url(${rivierKlein}) center/cover` },
   { id: 'tegenlicht', groep: 'fotos', naam: 'Tegenlicht', staal: `url(${tegenlichtKlein}) center/cover` },
-  { id: 'wolken', groep: 'fotos', naam: 'Wolken boven het water', staal: `url(${wolkenKlein}) center/cover` },
   { id: 'sneeuwbos', groep: 'fotos', naam: 'Sneeuwbos', staal: `url(${sneeuwbosKlein}) center/cover` },
   { id: 'heldere-rivier', groep: 'fotos', naam: 'Helder water', staal: `url(${helderWaterKlein}) center/cover` },
   { id: 'bergweide', groep: 'fotos', naam: 'Bergweide', staal: `url(${bergweideKlein}) center/cover` },
