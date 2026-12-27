@@ -543,7 +543,7 @@ async function deelAantekening(a) {
            <button data-tab="opmaak" aria-pressed="false">Opmaak</button>
          </div>
          <div class="dl-paneel" data-paneel="achtergrond">
-           ${[['natuur', 'Natuur'], ['rustig', 'Rustig']]
+           ${[['natuur', 'Natuur'], ['fotos', 'Foto’s'], ['rustig', 'Rustig']]
              .map(
                ([groep, titel]) => `<p class="dl-groep">${titel}</p><div class="achtergrond-keuze" role="radiogroup" aria-label="${titel}">${ACHTERGRONDEN.filter((k) => k.groep === groep)
                  .map((k) => `<button class="ak-staal${k.id === keuze ? ' gekozen' : ''}" role="radio" aria-checked="${k.id === keuze}" data-keuze="${k.id}" aria-label="${veilig(k.naam)}" style="background:${k.staal}"></button>`)

@@ -1,9 +1,18 @@
-// Achtergronden voor de deelkaart, door de app zelf geschilderd: geen foto's (geen rechten,
-// geen internet nodig). Voor een 'foto'-gevoel: ruis voor wolken, mist en water, lagen die in
+// Achtergronden voor de deelkaart, meestal door de app zelf geschilderd (geen rechten,
+// geen internet nodig), plus drie eigen foto's van de eigenaar (groep 'fotos'). Voor een 'foto'-gevoel: ruis voor wolken, mist en water, lagen die in
 // de verte vervagen (luchtperspectief), licht dat gloeit, en korrel als op film.
 // Alles gebeurt op het apparaat, met steeds dezelfde 'toevallige' getallen.
 
 import { BREED as W, HOOG as H } from './kaarthulp.js';
+// Eigen foto's van de eigenaar (rechtenvrij), bijgesneden tot het formaat van de kaart, zonder locatiegegevens.
+import rivier from './fotos/rivier.jpg';
+import rivierKlein from './fotos/rivier-klein.jpg';
+import tegenlicht from './fotos/tegenlicht.jpg';
+import tegenlichtKlein from './fotos/tegenlicht-klein.jpg';
+import wolken from './fotos/wolken.jpg';
+import wolkenKlein from './fotos/wolken-klein.jpg';
+
+const FOTOS = { rivier, tegenlicht, wolken };
 
 export const ACHTERGRONDEN = [
   { id: 'sterren', groep: 'natuur', naam: 'Sterrenhemel', staal: 'radial-gradient(circle at 60% 40%, #4a4770, #10142a 70%)' },
@@ -16,6 +25,9 @@ export const ACHTERGRONDEN = [
   { id: 'meer', groep: 'natuur', naam: 'Meer bij avond', staal: 'linear-gradient(180deg, #2b2d5c, #c0607a 35%, #f5a35c 50%, #6b3a52 52%, #24203c)' },
   { id: 'koren', groep: 'natuur', naam: 'Korenveld', staal: 'linear-gradient(180deg, #9cbad8, #f6d9a6 45%, #d9a441 55%, #8a5a1c)' },
   { id: 'sneeuw', groep: 'natuur', naam: 'Winterland', staal: 'linear-gradient(180deg, #b9cde3, #eef3f8 50%, #dfe8f1 70%, #b8c8da)' },
+  { id: 'rivier', groep: 'fotos', naam: 'Rivier', staal: `url(${rivierKlein}) center/cover` },
+  { id: 'tegenlicht', groep: 'fotos', naam: 'Tegenlicht', staal: `url(${tegenlichtKlein}) center/cover` },
+  { id: 'wolken', groep: 'fotos', naam: 'Wolken boven het water', staal: `url(${wolkenKlein}) center/cover` },
   { id: 'linnen', groep: 'rustig', naam: 'Linnen', staal: '#efe7da' },
   { id: 'zand', groep: 'rustig', naam: 'Zand', staal: '#e4d3b6' },
   { id: 'salie', groep: 'rustig', naam: 'Salie', staal: '#cdd8c3' },
@@ -771,8 +783,47 @@ function effen(ctx, id) {
   return { ...DONKER(e.inkt, 'rgba(255, 255, 255, 0.42)'), korrel: 7, vignet: 0.06 };
 }
 
+// --- Foto's ---
+// Een foto moet eerst geladen zijn (laadFoto) voordat hij getekend kan worden.
+const fotoBeeld = {};
+const fotoBezig = {};
+export function laadFoto(id) {
+  if (!FOTOS[id]) return Promise.resolve(null);
+  fotoBezig[id] ??= new Promise((klaar) => {
+    const img = new Image();
+    img.onload = () => klaar((fotoBeeld[id] = img));
+    img.onerror = () => {
+      delete fotoBezig[id];
+      klaar(null);
+    };
+    img.src = FOTOS[id];
+  });
+  return fotoBezig[id];
+}
+function foto(ctx, id) {
+  const img = fotoBeeld[id];
+  if (img) {
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const b = img.naturalWidth * s;
+    const h = img.naturalHeight * s;
+    ctx.drawImage(img, (W - b) / 2, (H - h) / 2, b, h);
+  } else {
+    ctx.fillStyle = '#3b5b7d';
+    ctx.fillRect(0, 0, W, H);
+  }
+  // Een zachte donkere waas, zodat witte letters goed leesbaar zijn op lucht en water.
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(10, 20, 35, 0.38)');
+  g.addColorStop(0.5, 'rgba(10, 20, 35, 0.22)');
+  g.addColorStop(1, 'rgba(10, 20, 35, 0.45)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  return { ...WIT('rgba(12, 22, 38, 0.42)', 'rgba(0, 0, 0, 0.7)'), korrel: 4, vignet: 0.25 };
+}
+
 // Schildert de achtergrond en geeft de stijl voor de tekst terug.
 export function schilder(ctx, id) {
+  if (FOTOS[id]) return foto(ctx, id);
   if (EFFEN[id]) return effen(ctx, id);
   return (SCHILDER[id] ?? SCHILDER.sterren)(ctx);
 }

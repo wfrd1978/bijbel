@@ -1,10 +1,10 @@
 // Deelkaart voor een Bijbelaantekening: het vers in een letter naar keuze op een achtergrond
 // naar keuze, je aantekening eronder. Begonnen als kopie uit Uitgelezen (src/bijbelkaart.js);
-// de achtergronden staan in src/schilder.js. Alles gebeurt op het apparaat.
+// de achtergronden (geschilderd of een eigen foto) staan in src/schilder.js. Alles gebeurt op het apparaat.
 
 import { BREED, HOOG, regels, afgerond, naarBlob } from './kaarthulp.js';
 import { kaal } from './opmaak.js';
-import { schilder, afwerking } from './schilder.js';
+import { schilder, afwerking, laadFoto } from './schilder.js';
 
 export { ACHTERGRONDEN } from './schilder.js';
 
@@ -198,6 +198,6 @@ export async function letterKlaarSier() {
 // gegevens: { plek: 'Psalmen 25:15', vers: '…', notitie: '…' (Markdown), vertaling: 'NBV21', achtergrond: 'sterren',
 //   opmaak: { letter, uitlijn: 'midden' | 'links', grootte: 'klein' | 'normaal' | 'groot', notitie: true } }
 export async function maakBijbelkaart(gegevens) {
-  await letterKlaarSier();
+  await Promise.all([letterKlaarSier(), laadFoto(gegevens.achtergrond)]);
   return naarBlob(teken(gegevens));
 }
