@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { delen } from '../src/bijbel.js';
 
 describe('Bijbelgedeelten', () => {
@@ -68,7 +68,7 @@ describe('vertalingen', () => {
   });
 });
 
-import { versTekst } from '../src/bijbeltekst.js';
+import { perVers, versTekst } from '../src/bijbeltekst.js';
 describe('versTekst', () => {
   it('haalt verzen uit alinea en poëzie', () => {
     const blokken = [{ k: 'p', v: [[1, 'Een.'], [2, 'Twee']] }, { k: 'q', r: [[[3, 'Drie,']], [[null, 'nog drie.']], [[4, 'Vier.']]] }];
@@ -76,4 +76,10 @@ describe('versTekst', () => {
     expect(versTekst(blokken, '4')).toBe('Vier.');
     expect(versTekst(blokken, '')).toBe('');
   });
+});
+
+test('perVers houdt de nummers erbij en voegt regels van één vers samen', () => {
+  const blokken = [{ k: 'p', v: [[1, 'Een.'], [2, 'Twee']] }, { k: 'q', r: [[[null, 'nog twee.']], [[3, 'Drie.']]] }];
+  expect(perVers(blokken, '2-3')).toEqual([[2, 'Twee nog twee.'], [3, 'Drie.']]);
+  expect(perVers(null, '2')).toEqual([]);
 });

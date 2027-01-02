@@ -368,20 +368,28 @@ export async function hoofdstukAantallen() {
   return a;
 }
 
+// De verzen van een aantekening in de vertaling waarin hij is gemaakt: [[nummer, tekst], …]. Leeg als die
+// vertaling niet op dit apparaat staat.
+export async function versVan({ code, hoofdstuk: nr, vers, vertaling }) {
+  if (!/^\d{1,3}(-\d{1,3})?$/.test(vers ?? '')) return [];
+  const v = vertaling ? (await vertalingen()).find((x) => x.kort === vertaling) : await actief();
+  return v ? perVers(await hoofdstuk(code, nr, v.id), String(vers)) : [];
+}
 // De tekst van een paar verzen uit een hoofdstuk ('15' of '14-16'), als één regel. Zonder verzen: ''.
-export function versTekst(blokken, verzen) {
-  if (!blokken || !verzen) return '';
+export const versTekst = (blokken, verzen) => perVers(blokken, verzen).map(([, t]) => t).join(' ');
+export function perVers(blokken, verzen) {
+  if (!blokken || !verzen) return [];
   const uit = [];
   let nu = null;
   const neem = (rij) => {
     for (const [v, t] of rij) {
       if (v != null) nu = v;
-      if (nu != null && t && inBereik(nu, verzen)) uit.push(t);
+      if (nu != null && t && inBereik(nu, verzen)) uit.at(-1)?.[0] === nu ? (uit.at(-1)[1] += ` ${t}`) : uit.push([nu, t]);
     }
   };
   for (const b of blokken) {
     if (b.k === 'p') neem(b.v);
     else if (b.k === 'q') b.r.forEach(neem);
   }
-  return uit.join(' ').replace(/\s+/g, ' ').trim();
+  return uit.map(([v, t]) => [v, t.replace(/\s+/g, ' ').trim()]).filter(([, t]) => t);
 }

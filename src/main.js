@@ -20,8 +20,8 @@ import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { db } from './db.js';
 import { maakKoppeling } from './koppeling/koppeling.js';
-import { uitBijbel } from './koppeling/omzetten.js';
-import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
+import { mdVanVerzen, uitBijbel } from './koppeling/omzetten.js';
+import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst, versVan } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
 // Het leesplan 'De Bijbel in twee jaar' volg je als je het aanzet in Instellingen ('bijbel:leesplanAan').
@@ -1962,9 +1962,12 @@ startOpmaak();
 const koppeling = maakKoppeling({
   app: 'bijbel',
   instellingen: db.instellingen,
-  items: async () => uitBijbel(await aantekeningen()),
+  items: async () => {
+    const alle = await aantekeningen();
+    return uitBijbel(alle).map((x) => ({ ...x, haalVers: async () => mdVanVerzen(await versVan(alle.find((a) => `bijbel/${a.id}` === x.sleutel))) }));
+  },
   volgt: [[db.instellingen, (sleutel) => sleutel === 'aantekeningen']],
-  wat: { een: 'een aantekening', uitleg: 'Je aantekeningen komen vanzelf ook in je app Notitie. Ze gaan versleuteld over internet. Wis je er hier een, dan blijft die in Notitie staan.' },
+  wat: { een: 'een aantekening', uitleg: 'Je aantekeningen komen vanzelf ook in je app Notitie, met de Bijbeltekst erbij. Ze gaan versleuteld over internet. Wis je er hier een, dan blijft die in Notitie staan.' },
 });
 window.addEventListener('hashchange', route);
 // De app opent in de standaardvertaling (Instellingen); in de lezer kun je even wisselen.

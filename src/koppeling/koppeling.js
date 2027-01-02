@@ -75,8 +75,11 @@ export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
     const keur = v?.uid === k.uid ? { ...v.keur } : {};
     const werk = [];
     for (const x of await items()) {
-      const hier = await keurVan(x);
-      if (keur[x.sleutel] !== hier) werk.push([x, hier]);
+      // De Bijbeltekst gaat één keer mee ('+v'), ook bij aantekeningen die er al stonden.
+      const was = keur[x.sleutel] ?? '';
+      if (x.haalVers && !was.endsWith('+v')) x.vers = await x.haalVers().catch(() => '');
+      const hier = (await keurVan(x)) + (x.vers || was.endsWith('+v') ? '+v' : '');
+      if (was !== hier) werk.push([x, hier]);
     }
     if (werk.length) {
       const wolk = await haalWolk();
