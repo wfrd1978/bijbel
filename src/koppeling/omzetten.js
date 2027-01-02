@@ -27,10 +27,11 @@ export function mdUitTekst(t) {
 const WIT = '\n\n<br>\n\n'; // een witregel tussen de Bijbeltekst en de aantekening
 // Bijbelverzen als gedeelte in Notitie. `verzen`: [[nummer, tekst], …]. Het eerste nummer blijft weg, want
 // daar komt de gouden letter; het staat al in de titel.
-export function mdVanVerzen(verzen) {
+// `bron` ('Psalm 23:1 (ABC)') komt er klein onder: zo zie je uit welke vertaling de tekst komt.
+export function mdVanVerzen(verzen, bron = '') {
   const delen = (verzen ?? []).map(([n, t]) => [n, net(t).replace(/[\\*<]/g, '\\$&')]).filter(([, t]) => t);
   const uit = delen.map(([n, t], i) => (i ? `${n}${/^\p{L}/u.test(t) ? '' : ' '}${t}` : t)).join(' ');
-  return uit && uit.length <= 12000 ? `-{bijbel} ${uit}` : '';
+  return uit && uit.length <= 12000 ? `-{bijbel} ${uit}${bron ? `\n\n-{bijbel} ${bron}` : ''}` : '';
 }
 
 // `stand` is het moment waar de tekst bij hoort: iets ouders komt nooit over iets nieuwers heen.
@@ -88,6 +89,10 @@ export async function nummer(t) {
 export const keurVan = async (n) => (await nummer(JSON.stringify([n.titel, n.tekst]))).slice(0, 13);
 
 
+// De Bijbeltekst (`vers`) kan later alsnog erbij komen. Staat hij er, dan blijft hij staan; alleen de
+// BasisBijbel (`versBron` 'BB'), de standaard, komt nog in de plaats van een andere vertaling.
+const beterVers = (nu, x) => !!x.vers && (!nu?.uit?.vers || (x.versBron === 'BB' && nu.uit.versBron !== 'BB'));
+
 // Wat moet er met dit item gebeuren, als `nu` er al staat? 'nieuw', 'bij', 'gelijk' (niets te doen)
 // of 'zelf' (in Notitie met de hand gewijzigd: blijft staan).
 export async function besluit(nu, x) {
@@ -96,8 +101,7 @@ export async function besluit(nu, x) {
   const voor = `![](foto:${fotoId})\n\n`;
   const uit = { keur, fotoId, voor };
   if (!nu) return { ...uit, wat: 'nieuw' };
-  // De Bijbeltekst (`vers`) kan later alsnog erbij komen; staat hij er, dan blijft hij staan.
-  const erbij = !!x.vers && !nu.uit?.vers;
+  const erbij = beterVers(nu, x);
   if (nu.weg || (nu.uit?.keur === keur && !erbij)) return { ...uit, wat: 'gelijk' };
   // De foto en de Bijbeltekst staan er los voor, dus die tellen niet als een eigen wijziging.
   if (nu.uit?.vers && !nu.tekst.includes(`${nu.uit.vers}${WIT}`)) return { ...uit, wat: 'zelf' };
@@ -109,7 +113,9 @@ export async function besluit(nu, x) {
 }
 export async function maakItem(nu, x, { keur, voor }, { omslag = false, van = '' } = {}) {
   const toen = x.op || new Date().toISOString();
-  const vers = nu?.uit?.vers || x.vers || '';
+  const beter = beterVers(nu, x);
+  const vers = beter ? x.vers : (nu?.uit?.vers ?? '');
+  const versBron = beter ? x.versBron : nu?.uit?.versBron;
   // Komt alleen de Bijbeltekst erbij, dan blijft de notitie op haar plek in de volgorde.
   const alleenVers = nu && nu.uit?.keur === keur;
   return {
@@ -122,6 +128,6 @@ export async function maakItem(nu, x, { keur, voor }, { omslag = false, van = ''
     gemaakt: nu?.gemaakt ?? (x.gemaakt || toen),
     // De eigen datum, zodat oude aantekeningen niet allemaal bovenaan komen te staan.
     gewijzigd: alleenVers ? new Date(Date.parse(nu.gewijzigd) + 1).toISOString() : nu && nu.gewijzigd >= toen ? new Date().toISOString() : toen,
-    uit: { keur, stand: x.stand, ...(vers ? { vers } : {}), ...(van || nu?.uit?.van ? { van: van || nu.uit.van } : {}) },
+    uit: { keur, stand: x.stand, ...(vers ? { vers, ...(versBron ? { versBron } : {}) } : {}), ...(van || nu?.uit?.van ? { van: van || nu.uit.van } : {}) },
   };
 }

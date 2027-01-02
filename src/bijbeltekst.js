@@ -3,7 +3,7 @@
 // telefoon (niet in de backup, niet online). Voetnoten en het watermerk van de uitgever laat hij weg.
 import { db } from './db.js';
 import { leesZip, leesTekst } from './epub.js';
-import { boekCode, inBereik } from './bijbel.js';
+import { andereTelling, boekCode, inBereik } from './bijbel.js';
 
 // Meerdere vertalingen. De eerste ingeladen Bijbel staat onder de oude sleutels (id ''), zodat er aan
 // bestaande gegevens niets verandert; elke volgende vertaling krijgt een eigen id.
@@ -229,6 +229,9 @@ export function tellingUit(aantallen, gok) {
 
 const lees = async (sleutel) => (await db.instellingen.get(sleutel))?.waarde ?? null;
 
+// Zo noem je een vertaling als je eruit deelt.
+export const deelNaam = (kort) => (kort === 'BB' ? 'BasisBijbel' : kort);
+
 // Alle ingeladen vertalingen: [{ id, titel, kort, telling, boeken, aantallen, hoofdstukken, op }]
 export async function vertalingen() {
   const eerste = await lees(META);
@@ -368,12 +371,24 @@ export async function hoofdstukAantallen() {
   return a;
 }
 
-// De verzen van een aantekening in de vertaling waarin hij is gemaakt: [[nummer, tekst], …]. Leeg als die
-// vertaling niet op dit apparaat staat.
-export async function versVan({ code, hoofdstuk: nr, vers, vertaling }) {
-  if (!/^\d{1,3}(-\d{1,3})?$/.test(vers ?? '')) return [];
-  const v = vertaling ? (await vertalingen()).find((x) => x.kort === vertaling) : await actief();
-  return v ? perVers(await hoofdstuk(code, nr, v.id), String(vers)) : [];
+// Bijbeltekst die de app uit gaat (delen, Notitie) komt standaard uit de BasisBijbel, als die is ingeladen;
+// anders uit de vertaling van de aantekening. `id`: toch een andere vertaling.
+// Geeft { id, kort, hoofdstuk, vers, verzen: [[nummer, tekst], …] } of null.
+export async function versOmTeDelen({ code, hoofdstuk: nr, vers, vertaling }, id) {
+  if (!/^\d{1,3}(-\d{1,3})?$/.test(vers ?? '')) return null;
+  const alle = await vertalingen();
+  const eigen = alle.find((v) => v.kort === vertaling) ?? (vertaling ? null : await actief());
+  const kies = id === undefined ? [alle.find((v) => v.kort === 'BB'), eigen] : [alle.find((v) => v.id === id)];
+  for (const v of kies) {
+    if (!v) continue;
+    const plek = andereTelling({ code, hoofdstuk: nr, vers: String(vers) }, eigen?.telling ?? (/^(NBV|BGT|NBG)/.test(vertaling ?? '') ? 'nbg' : 'bb'), v.telling);
+    const verzen = plek ? perVers(await hoofdstuk(code, plek.hoofdstuk, v.id), plek.vers) : [];
+    // De BasisBijbel mag je gratis digitaal delen tot 50 verzen per Bijbelboek, met de volledige naam erbij
+    // (basisbijbel.nl/info). Meer in één keer: dan liever de eigen vertaling.
+    if (id === undefined && v.kort === 'BB' && verzen.length > 50 && kies[1]) continue;
+    if (verzen.length) return { id: v.id, kort: v.kort, ...plek, verzen };
+  }
+  return null;
 }
 // De tekst van een paar verzen uit een hoofdstuk ('15' of '14-16'), als één regel. Zonder verzen: ''.
 export const versTekst = (blokken, verzen) => perVers(blokken, verzen).map(([, t]) => t).join(' ');

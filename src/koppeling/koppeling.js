@@ -75,10 +75,15 @@ export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
     const keur = v?.uid === k.uid ? { ...v.keur } : {};
     const werk = [];
     for (const x of await items()) {
-      // De Bijbeltekst gaat één keer mee ('+v'), ook bij aantekeningen die er al stonden.
+      // De Bijbeltekst gaat één keer mee ('+v'), ook bij aantekeningen die er al stonden. Kwam hij uit een
+      // andere vertaling, dan volgt de BasisBijbel ('+BB') nog zodra die er is.
       const was = keur[x.sleutel] ?? '';
-      if (x.haalVers && !was.endsWith('+v')) x.vers = await x.haalVers().catch(() => '');
-      const hier = (await keurVan(x)) + (x.vers || was.endsWith('+v') ? '+v' : '');
+      let merk = was.match(/\+\w+$/)?.[0] ?? '';
+      if (x.haalVers && merk !== '+BB') {
+        Object.assign(x, await x.haalVers().catch(() => null));
+        if (x.vers) merk = x.versBron === 'BB' ? '+BB' : '+v';
+      }
+      const hier = (await keurVan(x)) + merk;
       if (was !== hier) werk.push([x, hier]);
     }
     if (werk.length) {

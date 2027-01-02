@@ -68,6 +68,7 @@ describe('vertalingen', () => {
   });
 });
 
+import { andereTelling } from '../src/bijbel.js';
 import { perVers, versTekst } from '../src/bijbeltekst.js';
 describe('versTekst', () => {
   it('haalt verzen uit alinea en poëzie', () => {
@@ -82,4 +83,14 @@ test('perVers houdt de nummers erbij en voegt regels van één vers samen', () =
   const blokken = [{ k: 'p', v: [[1, 'Een.'], [2, 'Twee']] }, { k: 'q', r: [[[null, 'nog twee.']], [[3, 'Drie.']]] }];
   expect(perVers(blokken, '2-3')).toEqual([[2, 'Twee nog twee.'], [3, 'Drie.']]);
   expect(perVers(null, '2')).toEqual([]);
+});
+
+test('een vers in de andere telling', () => {
+  const t = (code, hoofdstuk, vers, van, naar) => andereTelling({ code, hoofdstuk, vers }, van, naar);
+  expect(t('JOL', 3, '1-2', 'nbg', 'bb')).toEqual({ hoofdstuk: 2, vers: '28-29' });
+  expect(t('JOL', 4, '3', 'nbg', 'bb')).toEqual({ hoofdstuk: 3, vers: '3' });
+  expect(t('MAL', 3, '20', 'nbg', 'bb')).toEqual({ hoofdstuk: 4, vers: '2' });
+  expect(t('MAL', 3, '18-19', 'nbg', 'bb')).toBe(null);
+  expect(t('MAL', 4, '2', 'bb', 'nbg')).toEqual({ hoofdstuk: 3, vers: '20' });
+  expect(t('PSA', 23, '1', 'nbg', 'bb')).toEqual({ hoofdstuk: 23, vers: '1' });
 });

@@ -21,7 +21,7 @@ import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bij
 import { db } from './db.js';
 import { maakKoppeling } from './koppeling/koppeling.js';
 import { mdVanVerzen, uitBijbel } from './koppeling/omzetten.js';
-import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst, versVan } from './bijbeltekst.js';
+import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst, versOmTeDelen, deelNaam } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
 // Het leesplan 'De Bijbel in twee jaar' volg je als je het aanzet in Instellingen ('bijbel:leesplanAan').
@@ -523,13 +523,18 @@ function koppelKaarten(vak, lijst, info, daarna) {
 
 // --- Delen zoals in Uitgelezen: het vers in sierschrift op een achtergrond naar keuze, of als tekst ---
 async function deelAantekening(a) {
-  const info = await bijbelInfo().catch(() => null);
-  const blokken = a.vers && info ? await hoofdstuk(a.code, a.hoofdstuk).catch(() => null) : null;
-  const vers = a.vers && blokken ? versTekst(blokken, a.vers) : '';
-  const plek = plekVan(a);
-  const vertaling = a.vertaling || info?.kort || '';
   const notitie = zonderOpmaak(a.tekst).trim();
-  const tekst = [vers ? `‘${vers}’` : '', `${plek}${vertaling ? ` (${vertaling})` : ''}`, notitie].filter(Boolean).join('\n\n');
+  // Standaard uit de BasisBijbel; bij Opmaak kies je eventueel een andere vertaling.
+  const talen = a.vers ? await vertalingen().catch(() => []) : [];
+  let gekozen, plek, vers, vertaling, tekst;
+  const neemVers = async (id) => {
+    gekozen = await versOmTeDelen(a, id).catch(() => null);
+    plek = plekVan({ ...a, ...gekozen });
+    vers = gekozen?.verzen.map(([, t]) => t).join(' ') ?? '';
+    vertaling = gekozen ? deelNaam(gekozen.kort) : '';
+    tekst = [vers ? `‘${vers}’` : '', `${plek}${vertaling ? ` (${vertaling})` : ''}`, notitie].filter(Boolean).join('\n\n');
+  };
+  await neemVers();
   const bewaard = lees('achtergrond');
   let keuze = ACHTERGRONDEN.some((x) => x.id === bewaard) ? bewaard : 'sterren';
   const opmaak = { ...STANDAARD_OPMAAK, ...(lees('deelOpmaak') ?? {}) };
@@ -559,6 +564,7 @@ async function deelAantekening(a) {
            <div class="dl-letters">${LETTERS.map((l) => `<button class="dl-letter${l.id === opmaak.letter ? ' gekozen' : ''}" data-letter="${l.id}" aria-pressed="${l.id === opmaak.letter}"><span style="${l.voorbeeld}">Psalm 23</span><small>${l.naam}</small></button>`).join('')}</div>
          </div>
          <div class="dl-paneel" data-paneel="opmaak" hidden>
+           ${talen.length > 1 ? `<p class="dl-groep">Vertaling</p><div class="keuzes" role="group">${talen.map((v) => `<button data-taal="${veilig(v.id)}" aria-pressed="${v.id === gekozen?.id}">${veilig(deelNaam(v.kort))}</button>`).join('')}</div>` : ''}
            <p class="dl-groep">Uitlijnen</p>
            <div class="keuzes" role="group">${[['midden', 'Midden'], ['links', 'Links']].map(([id, n]) => `<button data-uitlijn="${id}" aria-pressed="${opmaak.uitlijn === id}">${n}</button>`).join('')}</div>
            <p class="dl-groep">Plaats van het vers</p>
@@ -621,6 +627,13 @@ async function deelAantekening(a) {
       laag.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === tab)));
       laag.querySelectorAll('[data-paneel]').forEach((p) => (p.hidden = p.dataset.paneel !== tab.dataset.tab));
       return;
+    }
+    const taal = e.target.closest('[data-taal]');
+    if (taal) {
+      await neemVers(taal.dataset.taal);
+      laag.querySelectorAll('[data-taal]').forEach((x) => x.setAttribute('aria-pressed', String(x === taal)));
+      if (!vers) melding('Deze verzen staan niet in die vertaling.');
+      return maakNu();
     }
     // Letter en opmaak: kiezen, onthouden en de kaart opnieuw maken.
     const keus = e.target.closest('[data-letter], [data-uitlijn], [data-grootte], [data-plaats]');
@@ -1959,12 +1972,16 @@ startOpmaak();
   });
 })();
 // Aantekeningen gaan vanzelf naar Notitie, als je dat in Instellingen hebt gekoppeld.
+async function versVoorNotitie(a) {
+  const v = await versOmTeDelen(a);
+  return v && { vers: mdVanVerzen(v.verzen, `${plekVan({ ...a, ...v }).replace('Psalmen', 'Psalm')} (${deelNaam(v.kort)})`), versBron: v.kort };
+}
 const koppeling = maakKoppeling({
   app: 'bijbel',
   instellingen: db.instellingen,
   items: async () => {
     const alle = await aantekeningen();
-    return uitBijbel(alle).map((x) => ({ ...x, haalVers: async () => mdVanVerzen(await versVan(alle.find((a) => `bijbel/${a.id}` === x.sleutel))) }));
+    return uitBijbel(alle).map((x) => ({ ...x, haalVers: () => versVoorNotitie(alle.find((a) => `bijbel/${a.id}` === x.sleutel)) }));
   },
   volgt: [[db.instellingen, (sleutel) => sleutel === 'aantekeningen']],
   wat: { een: 'een aantekening', uitleg: 'Je aantekeningen komen vanzelf ook in je app Notitie, met de Bijbeltekst erbij. Ze gaan versleuteld over internet. Wis je er hier een, dan blijft die in Notitie staan.' },

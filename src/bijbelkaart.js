@@ -177,9 +177,10 @@ function teken({ plek, vers, notitie, vertaling, achtergrond, opmaak = {} }) {
 
   schaduw(true);
   ctx.fillStyle = stijl.inkt;
-  ctx.globalAlpha = 0.7;
-  ctx.font = `700 22px ${LETTER}`;
-  if (vertaling) spatie(ctx, vertaling.toUpperCase(), midden, voetY, 6, uitlijn);
+  // Duidelijk leesbaar: dat vraagt de BasisBijbel als je een vers op een foto deelt.
+  ctx.font = `700 30px ${LETTER}`;
+  ctx.globalAlpha = 0.95;
+  if (vertaling) spatie(ctx, vertaling, midden, voetY, 1, uitlijn);
   ctx.globalAlpha = 1;
   return c;
 }

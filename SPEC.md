@@ -25,7 +25,7 @@ Sinds 2 jan 2027, aan te zetten in Instellingen. Aantekeningen gaan vanzelf, ver
 
 - `src/koppeling/koppeling.js` en `koppeling.css`: wanneer er wordt verstuurd (bij openen, kort na een wijziging, als er weer internet is), het blok in Instellingen en het venster (e-mailadres, wachtwoord, sleutelzin). Gelijk in de Bijbel-app en Uitgelezen.
 - De andere bestanden in die map komen letterlijk uit Notitie; wijzig ze in alle drie de apps tegelijk. `tests/koppeling.test.js` bewaakt dat met vaste uitkomsten.
-- De verzen gaan mee als bijbelgedeelte boven de aantekening (`versVan`, in de vertaling van de aantekening), ook alsnog bij wat er al stond. Staat die vertaling niet op dit apparaat, of geldt de aantekening een heel hoofdstuk, dan gaat er geen Bijbeltekst mee.
+- De verzen gaan mee als bijbelgedeelte boven de aantekening (`versOmTeDelen`: standaard de BasisBijbel, anders de vertaling van de aantekening), met de vindplaats en vertaling eronder; ook alsnog bij wat er al stond. Staat geen van beide op dit apparaat, of geldt de aantekening een heel hoofdstuk, dan gaat er geen Bijbeltekst mee.
 - Regels: wat in Notitie met de hand is gewijzigd of gewist, blijft daar zo. Een oudere tekst komt nooit over een nieuwere heen. Hier gewist: blijft in Notitie staan.
 - Opslag: twee rijen erbij in `instellingen`: `notitieKoppeling` (account en een sleutel die niet uit te lezen is) en `notitieVerstuurd` (wat al verstuurd is). Ze gaan niet mee in de backup. Firebase bewaart zijn aanmelding in een eigen database (`firebaseLocalStorageDb`), per app apart.
 
@@ -114,3 +114,4 @@ Sinds 2 jan 2027, aan te zetten in Instellingen. Aantekeningen gaan vanzelf, ver
 | 2026-12-27 | Deelkaarten: foto 'Wolken boven het water' weggehaald (wie hem gekozen had, krijgt weer Sterren) |
 | 2027-01-02 | Koppeling met Notitie (ter test): zie hierboven |
 | 2027-01-02 | De Bijbeltekst gaat mee naar Notitie (ter test) |
+| 2027-01-02 | Bijbeltekst die je deelt (kaart, tekst) of die naar Notitie gaat, komt standaard uit de BasisBijbel, met de naam erbij; bij Delen › Opmaak kun je een andere vertaling kiezen. Een kaart noemt nu altijd de vertaling waar de tekst echt uit komt. Joël en Maleachi: omgerekend naar de andere verstelling. Voorwaarden van basisbijbel.nl/info: gratis digitaal tot 50 verzen per Bijbelboek zonder toestemming, altijd met de volledige naam BasisBijbel, tekst niet wijzigen; commercieel, meer of in audio/video: toestemming vragen aan ZakBijbelBond (ter test) |

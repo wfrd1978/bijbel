@@ -70,6 +70,22 @@ export function naarTelling(stukken, telling) {
   return samen.map((d) => ({ ...d, tekst: `${d.boek} ${d.hoofdstuk}${d.verzen ? `: ${d.verzen}` : ''}` }));
 }
 
+// Waar staat een vers in de andere telling (zie naarTelling)? { hoofdstuk, vers }, of null als het over de
+// grens van twee hoofdstukken heen valt.
+const VERSCHIL = { JOL: [[2, 28, 32, 3, 1], [3, 1, 99, 4, 1]], MAL: [[4, 1, 6, 3, 19]] }; // bb: hoofdstuk, van, tot; nbg: hoofdstuk, vanaf
+export function andereTelling({ code, hoofdstuk, vers }, van, naar) {
+  if (van === naar || !VERSCHIL[code]) return { hoofdstuk, vers };
+  const schuif = (n) => {
+    for (const [h, a, b, h2, a2] of VERSCHIL[code]) {
+      if (van === 'bb' && hoofdstuk === h && n >= a && n <= b) return [h2, n - a + a2];
+      if (van === 'nbg' && hoofdstuk === h2 && n >= a2 && n <= a2 + b - a) return [h, n - a2 + a];
+    }
+    return [hoofdstuk, n];
+  };
+  const [a, b] = [schuif(Number(vers.split('-')[0])), schuif(Number(vers.split('-').at(-1)))];
+  return a[0] === b[0] ? { hoofdstuk: a[0], vers: a[1] === b[1] ? `${a[1]}` : `${a[1]}-${b[1]}` } : null;
+}
+
 // Valt dit vers binnen '26-40' (of is er geen bereik)?
 // Een vers kan ook samen genummerd zijn ('1-2'): dan telt het als het bereik overlapt.
 export function inBereik(vers, verzen) {
