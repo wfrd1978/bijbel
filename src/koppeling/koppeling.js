@@ -33,6 +33,7 @@ export async function stuurEen(wolk, sleutel, x, { eerder = false, klein = async
 }
 
 function foutTekst(e) {
+  if (e?.uitleg) return e.uitleg;
   const c = String(e?.code ?? e?.message ?? '');
   if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return 'E-mailadres of wachtwoord klopt niet.';
   if (/too-many/.test(c)) return 'Te vaak geprobeerd. Wacht een paar minuten.';
@@ -45,7 +46,9 @@ function foutTekst(e) {
 
 // `app`: korte naam. `instellingen`: de tabel met { sleutel, waarde }. `items()`: wat er in Notitie hoort.
 // `volgt`: lijst van [tabel, hoort(sleutel)] om te merken dat er iets is gewijzigd.
-export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
+// `ook()`: nog iets om in elke ronde te doen, een functie met { wolk, sleutel, uid }, of null.
+// `bijStand(soort)`: laat de app weten hoe het ervoor staat ('uit', 'bezig', 'goed' of 'fout').
+export function maakKoppeling({ app, instellingen, items, volgt, klein, wat, ook = async () => null, bijStand = () => {} }) {
   const lees = async (s) => (await instellingen.get(s))?.waarde;
   const zet = (s, waarde) => instellingen.put({ sleutel: s, waarde });
   let wolkje = null;
@@ -71,6 +74,13 @@ export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
   async function ronde() {
     const k = await lees(RIJ);
     if (!k) return zeg('uit');
+    const extra = await ook();
+    let mis = null; // gaat dit mis, dan gaan de notities toch gewoon weg
+    if (extra) {
+      const wolk = await haalWolk();
+      if (wolk.uid() !== k.uid) throw new Error('opnieuw');
+      await extra({ wolk, sleutel: k.sleutel, uid: k.uid }).catch((e) => (mis = e));
+    }
     const v = await lees(VERSTUURD);
     const keur = v?.uid === k.uid ? { ...v.keur } : {};
     const werk = [];
@@ -98,6 +108,7 @@ export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
         await zet(VERSTUURD, { uid: k.uid, op: new Date().toISOString(), keur });
       }
     }
+    if (mis) throw mis;
     const n = Object.keys(keur).length;
     zeg('goed', n ? `${n === 1 ? '1 notitie staat' : `${n} notities staan`} in Notitie.` : `Zodra je ${wat.een} schrijft, komt die in Notitie.`);
   }
@@ -119,6 +130,7 @@ export function maakKoppeling({ app, instellingen, items, volgt, klein, wat }) {
   };
 
   function teken() {
+    bijStand(stand.soort);
     if (!plek?.isConnected) return;
     const aan = stand.soort !== 'uit';
     plek.innerHTML = `<p class="zacht klein">${aan ? 'Gekoppeld. ' : ''}${wat.uitleg}</p>

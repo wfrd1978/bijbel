@@ -50,6 +50,8 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 
 **Koppeling met Notitie** (2 jan 2027, ter test): aantekeningen gaan vanzelf en versleuteld naar de app Notitie, na eenmalig koppelen in Instellingen. Zie SPEC.md. De bestanden in `src/koppeling/` zijn gedeeld met Notitie en Uitgelezen: wijzig ze overal tegelijk.
 
+**Apparaten gelijk houden** (2 jan 2027, ter test): schakelaar in Instellingen, op elk apparaat aan te zetten na een backup. Werkt via de koppeling met Notitie. Code in `src/gelijk.js`, zie SPEC.md.
+
 ## Backup (stap 5): stand en gedachten
 
 Gebouwd in `src/backup.js`, sinds 13 dec aan (`BACKUP = true`). Terugzetten kan pas na een backup van vandaag. Statistiek (`statistiek`) en leesmomenten (`leesmomenten`, `src/statistiek.js`) gaan mee en worden samengevoegd.

@@ -24,23 +24,25 @@ export const nieuwId = () => `b${Date.now().toString(36)}${Math.random().toStrin
 
 // Nieuw (zonder id) of een bestaande wijzigen (alleen de tekst). Geeft de id terug.
 export async function bewaarAantekening(a) {
-  const lijst = await aantekeningen();
-  const nu = new Date().toISOString();
-  if (a.id && lijst.some((x) => x.id === a.id)) {
-    await bewaarLijst(lijst.map((x) => (x.id === a.id ? { ...x, tekst: a.tekst, gewijzigd: nu } : x)));
-    return a.id;
-  }
-  const nieuw = {
-    id: nieuwId(),
-    code: a.code,
-    hoofdstuk: a.hoofdstuk,
-    vers: a.vers || '',
-    tekst: a.tekst,
-    datum: nu,
-    ...(a.vertaling ? { vertaling: String(a.vertaling).slice(0, 20) } : {}),
-  };
-  await bewaarLijst([...lijst, nieuw]);
-  return nieuw.id;
+  return db.transaction('rw', db.instellingen, async () => {
+    const lijst = await aantekeningen();
+    const nu = new Date().toISOString();
+    if (a.id && lijst.some((x) => x.id === a.id)) {
+      await bewaarLijst(lijst.map((x) => (x.id === a.id ? { ...x, tekst: a.tekst, gewijzigd: nu } : x)));
+      return a.id;
+    }
+    const nieuw = {
+      id: nieuwId(),
+      code: a.code,
+      hoofdstuk: a.hoofdstuk,
+      vers: a.vers || '',
+      tekst: a.tekst,
+      datum: nu,
+      ...(a.vertaling ? { vertaling: String(a.vertaling).slice(0, 20) } : {}),
+    };
+    await bewaarLijst([...lijst, nieuw]);
+    return nieuw.id;
+  });
 }
 
 export async function verwijderAantekening(id) {
@@ -83,7 +85,7 @@ export function schoneAantekeningen(x) {
       code: a.code,
       hoofdstuk: a.hoofdstuk,
       vers: typeof a.vers === 'string' && /^\d{1,3}(-\d{1,3})?$/.test(a.vers) ? a.vers : '',
-      tekst: a.tekst.slice(0, 20000),
+      tekst: a.tekst.slice(0, 200000),
       datum: typeof a.datum === 'string' ? a.datum : '',
       ...(typeof a.gewijzigd === 'string' ? { gewijzigd: a.gewijzigd } : {}),
       ...(typeof a.vertaling === 'string' && a.vertaling ? { vertaling: a.vertaling.slice(0, 20) } : {}),

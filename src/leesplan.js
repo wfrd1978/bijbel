@@ -41,15 +41,17 @@ export const dagKlaar = (v, e) => Boolean(e) && delenVan(e).every((k) => v?.[e.d
 
 // soorten: ['ot'], ['nt'] of beide; aan: gelezen of weer ongelezen.
 export async function markeer(dag, soorten, aan = true, vandaag = vandaagIso()) {
-  const v = await voortgang();
-  const d = { ...(v[dag] ?? {}) };
-  for (const s of soorten) {
-    if (aan) d[s] ??= vandaag;
-    else delete d[s];
-  }
-  if (Object.keys(d).length) v[dag] = d;
-  else delete v[dag];
-  return bewaarVoortgang(v);
+  return db.transaction('rw', db.instellingen, async () => {
+    const v = await voortgang();
+    const d = { ...(v[dag] ?? {}) };
+    for (const s of soorten) {
+      if (aan) d[s] ??= vandaag;
+      else delete d[s];
+    }
+    if (Object.keys(d).length) v[dag] = d;
+    else delete v[dag];
+    return bewaarVoortgang(v);
+  });
 }
 
 // 'Ik ben bij dag N': alle dagen ervoor gelezen, die dag en later nog niet.
@@ -61,7 +63,9 @@ export function zetDagIn(v, n) {
   return uit;
 }
 export async function zetDag(n) {
-  return bewaarVoortgang(zetDagIn(await voortgang(), n));
+  return db.transaction('rw', db.instellingen, async () => {
+    return bewaarVoortgang(zetDagIn(await voortgang(), n));
+  });
 }
 
 function voltooidOp(v, e) {

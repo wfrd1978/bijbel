@@ -19,6 +19,7 @@ import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
 import { db } from './db.js';
+import { VELDEN, houGelijk } from './gelijk.js';
 import { maakKoppeling } from './koppeling/koppeling.js';
 import { mdVanVerzen, uitBijbel } from './koppeling/omzetten.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst, versOmTeDelen, deelNaam } from './bijbeltekst.js';
@@ -491,7 +492,7 @@ async function schrijfAantekening({ a = null, code, hoofdstuk: nr, vers = '', in
     melding('Aantekening verwijderd.');
     return true;
   }
-  await bewaarAantekening(a ? { id: a.id, tekst: uit.tekst } : { code, hoofdstuk: nr, vers, tekst: uit.tekst, vertaling: info?.kort });
+  await bewaarAantekening(a ? { ...a, tekst: uit.tekst } : { code, hoofdstuk: nr, vers, tekst: uit.tekst, vertaling: info?.kort });
   melding('Aantekening bewaard.');
   return true;
 }
@@ -1212,12 +1213,21 @@ async function toonVertalingen() {
       <div id="koppeling"></div>
     </section>
     <section class="blok inst">
+      <h2>iPad en iPhone gelijk</h2>
+      <label class="schakel-rij">
+        <span><strong>Houd mijn apparaten gelijk</strong><small>Aantekeningen, markeringen, leesplan en statistieken. Versleuteld, met dezelfde inlog als Notitie.</small></span>
+        <input type="checkbox" class="schakel" id="gelijk-aan" />
+      </label>
+      <p class="zacht klein" id="gelijk-stand" role="status"></p>
+    </section>
+    <section class="blok inst">
       <h2>Uitleg</h2>
       <a class="knop omlijnd" href="#/uitleg">Bekijk de uitleg opnieuw</a>
     </section>
     <p class="versie">Versie ${__VERSIE__}</p>`;
   if (BACKUP) koppelBackup();
   koppeling.toon(app.querySelector('#koppeling'), { aan: 'knop', los: 'knop omlijnd' });
+  app.querySelector('#gelijk-aan').addEventListener('change', zetGelijk);
   app.querySelector('#plan-aan').addEventListener('change', (ev) => {
     bewaar('leesplanAan', ev.currentTarget.checked);
     melding(ev.currentTarget.checked ? 'Het leesplan staat op de startpagina.' : 'Het leesplan staat uit. Je voortgang blijft bewaard.');
@@ -1266,7 +1276,7 @@ async function toonUitleg(stap = 0) {
   const schermen = [
     {
       titel: 'Welkom in Bijbel',
-      tekst: `<p>Een rustige plek om de Bijbel te lezen, met je eigen aantekeningen. Alles blijft op ${DEZE}. Alleen als je zelf koppelt met Notitie, gaan je aantekeningen versleuteld daarheen.</p>
+      tekst: `<p>Een rustige plek om de Bijbel te lezen, met je eigen aantekeningen. Alles blijft op ${DEZE}. Alleen als je zelf koppelt met Notitie, gaan je aantekeningen versleuteld daarheen. In Instellingen kun je ook je iPad en iPhone gelijk houden.</p>
         <p>In een paar schermen zie je hoe het werkt, en kies je meteen hoe je wilt lezen. Je kunt alles later veranderen in Instellingen (het tandwiel rechtsboven).</p>`,
     },
     {
@@ -1976,6 +1986,49 @@ async function versVoorNotitie(a) {
   const v = await versOmTeDelen(a);
   return v && { vers: mdVanVerzen(v.verzen, `${plekVan({ ...a, ...v }).replace('Psalmen', 'Psalm')} (${deelNaam(v.kort)})`), versBron: v.kort };
 }
+// Je apparaten gelijk houden (src/gelijk.js): gaat mee in dezelfde ronde als de koppeling met Notitie.
+let koppelStand = 'uit';
+const gelijkAan = () => lees('gelijkAan', false) === true;
+function toonGelijk() {
+  const k = app.querySelector('#gelijk-aan');
+  if (!k) return;
+  const mag = koppelStand !== 'uit' && (gelijkAan() || backupVandaag());
+  k.checked = gelijkAan() && koppelStand !== 'uit';
+  k.disabled = !mag;
+  app.querySelector('#gelijk-stand').textContent =
+    koppelStand === 'uit'
+      ? 'Koppel hierboven eerst met Notitie.'
+      : !mag
+        ? 'Maak eerst een backup van deze app. Daarna kun je dit aanzetten.'
+        : !gelijkAan()
+          ? 'Zet dit op allebei je apparaten aan.'
+          : { bezig: 'Bezig…', goed: 'Alles is gelijk.', fout: 'Nog niet gelijk. De reden staat hierboven bij Notitie.' }[koppelStand];
+}
+function zetGelijk(ev) {
+  const aan = ev.currentTarget.checked;
+  if (aan && !confirm(`Wat op ${DEZE} staat, wordt samengevoegd met je andere apparaat. Er wordt niets overschreven: alles komt bij elkaar. Aanzetten?`)) return toonGelijk();
+  bewaar('gelijkAan', aan);
+  if (aan) koppelStand = 'bezig';
+  toonGelijk();
+  if (aan) koppeling.nu();
+  else melding('Uit. Wat hier staat, blijft staan.');
+}
+// Kwam er iets binnen, dan de pagina bijwerken; nooit terwijl je schrijft, zoekt of een vers kiest.
+let verversKlok = 0;
+function ververs() {
+  clearTimeout(verversKlok);
+  const h = location.hash;
+  if (h === '#/vertalingen' || h === '#/uitleg') return;
+  const bezig =
+    document.querySelector('[role="dialog"], dialog[open]') ||
+    app.querySelector('.keuze-balk:not([hidden]), .aa-vak:not([hidden])') ||
+    [...app.querySelectorAll('input[type="search"]')].some((i) => i.value || i === document.activeElement);
+  if (bezig) return void (verversKlok = setTimeout(ververs, 3000));
+  const lezen = h.match(/^#\/lees\/([0-9A-Z]{3})\/(\d+)$/);
+  if (lezen) return void toonLezer(lezen[1], Number(lezen[2]), { houdScroll: true });
+  const y = window.scrollY;
+  route().then(() => window.scrollTo(0, y));
+}
 const koppeling = maakKoppeling({
   app: 'bijbel',
   instellingen: db.instellingen,
@@ -1983,7 +2036,12 @@ const koppeling = maakKoppeling({
     const alle = await aantekeningen();
     return uitBijbel(alle).map((x) => ({ ...x, haalVers: () => versVoorNotitie(alle.find((a) => `bijbel/${a.id}` === x.sleutel)) }));
   },
-  volgt: [[db.instellingen, (sleutel) => sleutel === 'aantekeningen']],
+  volgt: [[db.instellingen, (sleutel) => sleutel === 'aantekeningen' || (gelijkAan() && VELDEN.includes(sleutel))]],
+  ook: async () => (gelijkAan() ? async (w) => (await houGelijk(db, w)) && ververs() : null),
+  bijStand: (soort) => {
+    koppelStand = soort;
+    toonGelijk();
+  },
   wat: { een: 'een aantekening', uitleg: 'Je aantekeningen komen vanzelf ook in je app Notitie, met de Bijbeltekst erbij. Ze gaan versleuteld over internet. Wis je er hier een, dan blijft die in Notitie staan.' },
 });
 window.addEventListener('hashchange', route);

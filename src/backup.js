@@ -11,7 +11,7 @@ import { statistiek, leesmomenten, schoneStatistiek, schoneMomenten, voegStatist
 export const SOORT = 'bijbel-backup';
 const VOORVOEGSEL = 'bijbel:';
 // Hoort bij dit apparaat, niet bij de backup.
-const NIET_MEE = new Set(['bijbel:laatsteBackup', 'bijbel:backupGevraagd']);
+const NIET_MEE = new Set(['bijbel:laatsteBackup', 'bijbel:backupGevraagd', 'bijbel:gelijkAan']);
 
 // --- Samenvoegen (los van de opslag, zodat het te testen is) ---
 
@@ -52,7 +52,7 @@ export function voegLeesplanSamen(hier = {}, daar = {}) {
   return uit;
 }
 
-function schoonLeesplan(x) {
+export function schoonLeesplan(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return {};
   const uit = {};
   for (const [dag, d] of Object.entries(x)) {

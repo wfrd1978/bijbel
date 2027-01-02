@@ -29,6 +29,16 @@ Sinds 2 jan 2027, aan te zetten in Instellingen. Aantekeningen gaan vanzelf, ver
 - Regels: wat in Notitie met de hand is gewijzigd of gewist, blijft daar zo. Een oudere tekst komt nooit over een nieuwere heen. Hier gewist: blijft in Notitie staan.
 - Opslag: twee rijen erbij in `instellingen`: `notitieKoppeling` (account en een sleutel die niet uit te lezen is) en `notitieVerstuurd` (wat al verstuurd is). Ze gaan niet mee in de backup. Firebase bewaart zijn aanmelding in een eigen database (`firebaseLocalStorageDb`), per app apart.
 
+## Apparaten gelijk houden
+
+Sinds 2 jan 2027, aan te zetten in Instellingen (`bijbel:gelijkAan`, gaat niet mee in de backup) op elk apparaat dat met Notitie is gekoppeld, en pas na een backup van vandaag. Code: `src/gelijk.js`.
+
+- Wat: aantekeningen (ook welke gewist zijn), markeringen, leesplan, statistieken en leesmomenten. Niet: voorkeuren, leesplek en de Bijbeltekst.
+- Hoe: één ingepakt en versleuteld stuk op de server, op een vaste plek (`BIJBEL_STAND` in `omzetten.js`); Notitie slaat dat over. Het gaat mee in dezelfde ronde als de koppeling: bij openen, in beeld komen, 8 seconden na een wijziging en als er weer internet is.
+- Samenvoegen: bij aantekeningen en markeringen telt de nieuwste; gewist blijft weg, tenzij later nog gewijzigd. Bij leesplan en statistieken vergelijken we met de vorige keer, zodat uitvinken ook op het andere apparaat uitvinkt. De eerste keer komt alles bij elkaar. Luistertijd op dezelfde dag telt op.
+- Opslag: één rij erbij in `instellingen`: `gelijkStand` (wat er de vorige keer stond). Gaat niet mee in de backup.
+- Komt er iets binnen, dan tekent de pagina zich opnieuw, maar niet terwijl je schrijft, zoekt of een vers kiest.
+
 ## Logboek
 
 | Datum | Wat |
@@ -115,3 +125,4 @@ Sinds 2 jan 2027, aan te zetten in Instellingen. Aantekeningen gaan vanzelf, ver
 | 2027-01-02 | Koppeling met Notitie (ter test): zie hierboven |
 | 2027-01-02 | De Bijbeltekst gaat mee naar Notitie (ter test) |
 | 2027-01-02 | Bijbeltekst die je deelt (kaart, tekst) of die naar Notitie gaat, komt standaard uit de BasisBijbel, met de naam erbij; bij Delen › Opmaak kun je een andere vertaling kiezen. Een kaart noemt nu altijd de vertaling waar de tekst echt uit komt. Joël en Maleachi: omgerekend naar de andere verstelling. Voorwaarden van basisbijbel.nl/info: gratis digitaal tot 50 verzen per Bijbelboek zonder toestemming, altijd met de volledige naam BasisBijbel, tekst niet wijzigen; commercieel, meer of in audio/video: toestemming vragen aan ZakBijbelBond (ter test) |
+| 2027-01-02 | Apparaten gelijk houden: aantekeningen, markeringen, leesplan en statistieken op iPad en iPhone (ter test): zie hierboven |

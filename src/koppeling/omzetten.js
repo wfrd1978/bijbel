@@ -3,6 +3,8 @@
 // (src/koppeling/). Wijzig je hier iets, doe het daar dan ook: anders herkennen ze elkaars werk niet.
 const NAMEN = ['GEN Genesis', 'EXO Exodus', 'LEV Leviticus', 'NUM Numeri', 'DEU Deuteronomium', 'JOS Jozua', 'JDG Rechters', 'RUT Ruth', '1SA 1 Samuel', '2SA 2 Samuel', '1KI 1 Koningen', '2KI 2 Koningen', '1CH 1 Kronieken', '2CH 2 Kronieken', 'EZR Ezra', 'NEH Nehemia', 'EST Ester', 'JOB Job', 'PSA Psalm', 'PRO Spreuken', 'ECC Prediker', 'SNG Hooglied', 'ISA Jesaja', 'JER Jeremia', 'LAM Klaagliederen', 'EZK Ezechiël', 'DAN Daniël', 'HOS Hosea', 'JOL Joël', 'AMO Amos', 'OBA Obadja', 'JON Jona', 'MIC Micha', 'NAM Nahum', 'HAB Habakuk', 'ZEP Sefanja', 'HAG Haggai', 'ZEC Zacharia', 'MAL Maleachi', 'MAT Matteüs', 'MRK Marcus', 'LUK Lucas', 'JHN Johannes', 'ACT Handelingen', 'ROM Romeinen', '1CO 1 Korintiërs', '2CO 2 Korintiërs', 'GAL Galaten', 'EPH Efeziërs', 'PHP Filippenzen', 'COL Kolossenzen', '1TH 1 Tessalonicenzen', '2TH 2 Tessalonicenzen', '1TI 1 Timoteüs', '2TI 2 Timoteüs', 'TIT Titus', 'PHM Filemon', 'HEB Hebreeën', 'JAS Jakobus', '1PE 1 Petrus', '2PE 2 Petrus', '1JN 1 Johannes', '2JN 2 Johannes', '3JN 3 Johannes', 'JUD Judas', 'REV Openbaring'];
 const BOEK = Object.fromEntries(NAMEN.map((n) => [n.slice(0, 3), n.slice(4)]));
+// Het pakket waarmee de Bijbel-app zichzelf op je apparaten gelijk houdt. Notitie slaat dat over.
+export const BIJBEL_STAND = '0b1bbe10-0000-4000-8000-000000000001';
 const net = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 const datum = (t) => (typeof t === 'string' && !Number.isNaN(Date.parse(t)) ? new Date(t).toISOString() : '');
 

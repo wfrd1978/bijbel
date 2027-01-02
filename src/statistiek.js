@@ -35,15 +35,19 @@ export function registreerIn(s, dag, soorten, { aan = true, hoe = 'elders', vert
   return s;
 }
 export async function registreer(dag, soorten, opties) {
-  return bewaar(registreerIn(await statistiek(), dag, soorten, opties));
+  return db.transaction('rw', db.instellingen, async () => {
+    return bewaar(registreerIn(await statistiek(), dag, soorten, opties));
+  });
 }
 
 // Geluisterde seconden (podcast) optellen bij vandaag.
 export async function telGeluisterd(sec, dag = vandaagIso()) {
-  const s = await statistiek();
-  s.luisteren = { ...(s.luisteren ?? {}) };
-  s.luisteren[dag] = Math.round((s.luisteren[dag] ?? 0) + sec);
-  return bewaar(s);
+  return db.transaction('rw', db.instellingen, async () => {
+    const s = await statistiek();
+    s.luisteren = { ...(s.luisteren ?? {}) };
+    s.luisteren[dag] = Math.round((s.luisteren[dag] ?? 0) + sec);
+    return bewaar(s);
+  });
 }
 
 // Woorden in een hoofdstuk (of alleen de gekozen verzen).
@@ -77,9 +81,11 @@ export function voegMomentToe(lijst, m) {
   return dubbel ? lijst : [...lijst, m].slice(-MAX_MOMENTEN);
 }
 export async function bewaarMoment(m) {
-  const lijst = await leesmomenten();
-  const nieuw = voegMomentToe(lijst, m);
-  if (nieuw !== lijst) await db.instellingen.put({ sleutel: MOMENTEN, waarde: nieuw });
+  return db.transaction('rw', db.instellingen, async () => {
+    const lijst = await leesmomenten();
+    const nieuw = voegMomentToe(lijst, m);
+    if (nieuw !== lijst) await db.instellingen.put({ sleutel: MOMENTEN, waarde: nieuw });
+  });
 }
 export function schoneMomenten(x) {
   if (!Array.isArray(x)) return [];

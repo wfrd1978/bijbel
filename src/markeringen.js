@@ -63,7 +63,9 @@ export async function markeringen() {
   return schoneMarkeringen((await db.instellingen.get(SLEUTEL))?.waarde);
 }
 export async function zetMarkering(code, hoofdstuk, verzen, kleur) {
-  const alle = zetIn(await markeringen(), code, hoofdstuk, verzen, kleur);
-  await db.instellingen.put({ sleutel: SLEUTEL, waarde: alle });
-  return alle;
+  return db.transaction('rw', db.instellingen, async () => {
+    const alle = zetIn(await markeringen(), code, hoofdstuk, verzen, kleur);
+    await db.instellingen.put({ sleutel: SLEUTEL, waarde: alle });
+    return alle;
+  });
 }
