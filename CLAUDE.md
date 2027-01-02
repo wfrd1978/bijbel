@@ -48,6 +48,8 @@ Alle apps staan op wfrd1978.github.io en delen dus dezelfde browseropslag. Daaro
 | 5 | Backup van de hele app (aantekeningen, leesplan en voorkeuren; de Bijbeltekst niet): maken via het deelmenu, terugzetten door samen te voegen; aan (13 dec); backup maken getest en goed (14 dec); ophalen uit Uitgelezen is er weer uit |
 | 6 | Uitleg bij de eerste keer openen (rondleiding van een paar schermen): hoe de app werkt (lezen, bladeren, zoeken, aantekeningen, naast elkaar lezen, Aa, backup) en meteen kiezen: standaardvertaling, meedoen met het leesplan, licht/donker. Eén keer te zien (onthouden in `bijbel:uitlegGezien`), later terug te halen via Instellingen. Ook wie de app al gebruikt krijgt hem de volgende keer één keer te zien — gebouwd (ter test, 13 dec) |
 
+**Koppeling met Notitie** (2 jan 2027, ter test): aantekeningen gaan vanzelf en versleuteld naar de app Notitie, na eenmalig koppelen in Instellingen. Zie SPEC.md. De bestanden in `src/koppeling/` zijn gedeeld met Notitie en Uitgelezen: wijzig ze overal tegelijk.
+
 ## Backup (stap 5): stand en gedachten
 
 Gebouwd in `src/backup.js`, sinds 13 dec aan (`BACKUP = true`). Terugzetten kan pas na een backup van vandaag. Statistiek (`statistiek`) en leesmomenten (`leesmomenten`, `src/statistiek.js`) gaan mee en worden samengevoegd.

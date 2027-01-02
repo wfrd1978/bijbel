@@ -1,0 +1,17 @@
+/* Het venster om te koppelen met Notitie. Gebruikt de kleuren van de app zelf. */
+.nk-stand { margin: 4px 0 14px; font-weight: 600; }
+.nk-venster { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 26px 24px 20px; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--bg) 92%, white); color: var(--tekst); box-shadow: 0 24px 70px rgb(0 0 0 / 0.28); overflow: auto; }
+.nk-venster::backdrop { background: rgb(0 0 0 / 0.42); }
+.nk-venster h2 { margin: 0 0 8px; font-size: 22px; }
+.nk-venster p { margin: 0 0 10px; color: var(--zacht); line-height: 1.45; }
+.nk-venster label { display: block; margin: 12px 0 6px; font-size: 15px; font-weight: 600; }
+.nk-venster input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--lijn); border-radius: 12px; background: var(--bg); color: var(--tekst); font: inherit; font-size: 17px; }
+.nk-geheim { position: relative; }
+.nk-geheim input { padding-right: 92px; }
+.nk-geheim button { position: absolute; top: 2px; right: 2px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; }
+.nk-venster .nk-fout { margin: 12px 0 0; color: var(--rood); min-height: 1.45em; }
+.nk-knoppen { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.nk-knoppen button { min-height: 46px; padding: 0 20px; border: 1px solid var(--lijn); border-radius: 999px; background: none; color: var(--tekst); font: inherit; font-size: 16px; font-weight: 600; }
+.nk-knoppen .nk-hoofd { background: #0f3d2e; border-color: #0f3d2e; color: #fff; }
+.nk-venster button:disabled { opacity: 0.5; }
+#koppeling { padding-bottom: 14px; }

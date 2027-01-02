@@ -19,6 +19,15 @@ Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Ins
 - in `src/main.js`: de knop Leesplan op de startpagina, het vak onder de tekst in de lezer ('Gelezen, verder met …' of 'Voltooi dag N', daarna terug naar het Leesplan), en de pagina `#/leesplan` (dagen per dertig, rondjes om af te vinken, opent bij de laatst afgevinkte dag);
 - de voortgang op de iPad is niet gewist en gaat mee in de backup.
 
+## Koppeling met Notitie
+
+Sinds 2 jan 2027, aan te zetten in Instellingen. Aantekeningen gaan vanzelf, versleuteld, naar het Firebase-project van de app Notitie (wfrd1978.github.io/notitie). Alleen brengen: hier verandert niets door Notitie.
+
+- `src/koppeling/koppeling.js` en `koppeling.css`: wanneer er wordt verstuurd (bij openen, kort na een wijziging, als er weer internet is), het blok in Instellingen en het venster (e-mailadres, wachtwoord, sleutelzin). Gelijk in de Bijbel-app en Uitgelezen.
+- De andere bestanden in die map komen letterlijk uit Notitie; wijzig ze in alle drie de apps tegelijk. `tests/koppeling.test.js` bewaakt dat met vaste uitkomsten.
+- Regels: wat in Notitie met de hand is gewijzigd of gewist, blijft daar zo. Een oudere tekst komt nooit over een nieuwere heen. Hier gewist: blijft in Notitie staan.
+- Opslag: twee rijen erbij in `instellingen`: `notitieKoppeling` (account en een sleutel die niet uit te lezen is) en `notitieVerstuurd` (wat al verstuurd is). Ze gaan niet mee in de backup. Firebase bewaart zijn aanmelding in een eigen database (`firebaseLocalStorageDb`), per app apart.
+
 ## Logboek
 
 | Datum | Wat |
@@ -102,3 +111,4 @@ Op 13 dec gebouwd, uitgezet en dezelfde dag teruggezet met een schakelaar in Ins
 | 2026-12-27 | Deelkaarten: nieuwe groep 'Foto’s' met drie eigen foto's van de eigenaar (rechtenvrij): Rivier, Tegenlicht en Wolken boven het water. Bijgesneden tot 1080×1350, zonder locatie- en andere fotogegevens (src/fotos/). Een zachte donkere waas houdt de witte letters leesbaar. De foto wordt geladen vóór de kaart getekend wordt (`laadFoto`). |
 | 2026-12-27 | Deelkaarten: zes eigen foto's erbij in de groep Foto's (Sneeuwbos, Helder water, Bergweide, Dennenlaan, Strand, Bergbeek); bijgesneden tot kaartformaat, zonder fotogegevens |
 | 2026-12-27 | Deelkaarten: foto 'Wolken boven het water' weggehaald (wie hem gekozen had, krijgt weer Sterren) |
+| 2027-01-02 | Koppeling met Notitie (ter test): zie hierboven |

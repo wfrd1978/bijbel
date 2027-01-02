@@ -18,6 +18,9 @@ import { schilderijenBij } from './schilderijen.js';
 import { KLEUREN, markeringen, zetMarkering, kleurVan } from './markeringen.js';
 import { spelerHtml, koppelSpeler, geluisterd } from './speler.js';
 import { maakBijbelkaart, ACHTERGRONDEN, LETTERS, STANDAARD_OPMAAK } from './bijbelkaart.js';
+import { db } from './db.js';
+import { maakKoppeling } from './koppeling/koppeling.js';
+import { uitBijbel } from './koppeling/omzetten.js';
 import { vertalingen, kiesVertaling, bijbelInfo, hoofdstuk, laadBijbel, verwijderBijbel, hoofdstukAantallen, versTekst } from './bijbeltekst.js';
 
 /* global __VERSIE__ */
@@ -1192,11 +1195,16 @@ async function toonVertalingen() {
         : ''
     }
     <section class="blok inst">
+      <h2>Notitie</h2>
+      <div id="koppeling"></div>
+    </section>
+    <section class="blok inst">
       <h2>Uitleg</h2>
       <a class="knop omlijnd" href="#/uitleg">Bekijk de uitleg opnieuw</a>
     </section>
     <p class="versie">Versie ${__VERSIE__}</p>`;
   if (BACKUP) koppelBackup();
+  koppeling.toon(app.querySelector('#koppeling'), { aan: 'knop', los: 'knop omlijnd' });
   app.querySelector('#plan-aan').addEventListener('change', (ev) => {
     bewaar('leesplanAan', ev.currentTarget.checked);
     melding(ev.currentTarget.checked ? 'Het leesplan staat op de startpagina.' : 'Het leesplan staat uit. Je voortgang blijft bewaard.');
@@ -1245,7 +1253,7 @@ async function toonUitleg(stap = 0) {
   const schermen = [
     {
       titel: 'Welkom in Bijbel',
-      tekst: `<p>Een rustige plek om de Bijbel te lezen, met je eigen aantekeningen. Alles blijft op ${DEZE}: niets gaat online.</p>
+      tekst: `<p>Een rustige plek om de Bijbel te lezen, met je eigen aantekeningen. Alles blijft op ${DEZE}. Alleen als je zelf koppelt met Notitie, gaan je aantekeningen versleuteld daarheen.</p>
         <p>In een paar schermen zie je hoe het werkt, en kies je meteen hoe je wilt lezen. Je kunt alles later veranderen in Instellingen (het tandwiel rechtsboven).</p>`,
     },
     {
@@ -1950,6 +1958,14 @@ startOpmaak();
     weg();
   });
 })();
+// Aantekeningen gaan vanzelf naar Notitie, als je dat in Instellingen hebt gekoppeld.
+const koppeling = maakKoppeling({
+  app: 'bijbel',
+  instellingen: db.instellingen,
+  items: async () => uitBijbel(await aantekeningen()),
+  volgt: [[db.instellingen, (sleutel) => sleutel === 'aantekeningen']],
+  wat: { een: 'een aantekening', uitleg: 'Je aantekeningen komen vanzelf ook in je app Notitie. Ze gaan versleuteld over internet. Wis je er hier een, dan blijft die in Notitie staan.' },
+});
 window.addEventListener('hashchange', route);
 // De app opent in de standaardvertaling (Instellingen); in de lezer kun je even wisselen.
 {
